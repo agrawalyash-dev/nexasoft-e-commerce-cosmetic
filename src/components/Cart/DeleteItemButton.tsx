@@ -2,33 +2,48 @@
 
 import type { CartItem } from '@/components/Cart'
 import { useCart } from '@payloadcms/plugin-ecommerce/client/react'
-import clsx from 'clsx'
-import { XIcon } from 'lucide-react'
-import React from 'react'
+import { Loader2, Trash2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { toast } from 'sonner'
 
-export function DeleteItemButton({ item }: { item: CartItem }) {
-  const { isLoading, removeItem } = useCart()
+export function DeleteItemButton({
+  item,
+  onPendingChange,
+}: {
+  item: CartItem
+  onPendingChange?: (pending: boolean) => void
+}) {
+  const { removeItem } = useCart()
+  const [pending, setPending] = useState(false)
   const itemId = item.id
 
+  const remove = async () => {
+    if (!itemId || pending) return
+    setPending(true)
+    onPendingChange?.(true)
+    try {
+      await removeItem(itemId)
+    } catch {
+      toast.error('Could not remove the item. Please try again.')
+      setPending(false)
+      onPendingChange?.(false)
+    }
+  }
+
   return (
-    <form>
-      <button
-        aria-label="Remove cart item"
-        className={clsx(
-          'ease hover:cursor-pointer flex h-[17px] w-[17px] items-center justify-center rounded-full bg-neutral-500 transition-all duration-200',
-          {
-            'cursor-not-allowed px-0': !itemId || isLoading,
-          },
-        )}
-        disabled={!itemId || isLoading}
-        onClick={(e: React.FormEvent<HTMLButtonElement>) => {
-          e.preventDefault()
-          if (itemId) removeItem(itemId)
-        }}
-        type="button"
-      >
-        <XIcon className="hover:text-accent-3 mx-px h-4 w-4 text-white dark:text-black" />
-      </button>
-    </form>
+    <button
+      aria-label="Remove from bag"
+      className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-taupe transition-colors hover:bg-petal hover:text-cocoa disabled:cursor-wait"
+      disabled={!itemId || pending}
+      onClick={remove}
+      title="Remove"
+      type="button"
+    >
+      {pending ? (
+        <Loader2 className="size-4 animate-spin" />
+      ) : (
+        <Trash2 className="size-4" strokeWidth={1.5} />
+      )}
+    </button>
   )
 }

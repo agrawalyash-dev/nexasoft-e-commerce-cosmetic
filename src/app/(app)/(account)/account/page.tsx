@@ -10,6 +10,7 @@ import { Order } from '@/payload-types'
 import { OrderItem } from '@/components/OrderItem'
 import { getPayload } from 'payload'
 import { redirect } from 'next/navigation'
+import { Package } from 'lucide-react'
 
 export default async function AccountPage() {
   const headers = await getHeaders()
@@ -19,9 +20,7 @@ export default async function AccountPage() {
   let orders: Order[] | null = null
 
   if (!user) {
-    redirect(
-      `/login?warning=${encodeURIComponent('Please login to access your account settings.')}`,
-    )
+    redirect(`/login?warning=${encodeURIComponent('Log in to see your account.')}`)
   }
 
   try {
@@ -48,39 +47,48 @@ export default async function AccountPage() {
 
   return (
     <>
-      <div className="border p-8 rounded-lg bg-primary-foreground">
-        <h1 className="text-3xl font-medium mb-8">Account settings</h1>
+      <section className="rounded-md border border-line bg-card p-6 md:p-8">
+        <h2 className="font-display text-2xl text-cocoa">Account details</h2>
+        <p className="mb-8 mt-1 text-sm text-taupe">Update your name, email or password.</p>
         <AccountForm />
-      </div>
+      </section>
 
-      <div className=" border p-8 rounded-lg bg-primary-foreground">
-        <h2 className="text-3xl font-medium mb-8">Recent Orders</h2>
-
-        <div className="prose dark:prose-invert mb-8">
-          <p>
-            These are the most recent orders you have placed. Each order is associated with an
-            payment. As you place more orders, they will appear in your orders list.
-          </p>
+      <section className="rounded-md border border-line bg-card p-6 md:p-8">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl text-cocoa">Recent orders</h2>
+            <p className="mt-1 text-sm text-taupe">Your last five orders.</p>
+          </div>
+          {orders && orders.length > 0 ? (
+            <Link
+              className="shrink-0 text-[0.9375rem] text-cocoa underline decoration-cocoa/30 underline-offset-[6px] hover:decoration-cocoa"
+              href="/orders"
+            >
+              See all orders
+            </Link>
+          ) : null}
         </div>
 
-        {(!orders || !Array.isArray(orders) || orders?.length === 0) && (
-          <p className="mb-8">You have no orders.</p>
-        )}
-
-        {orders && orders.length > 0 && (
-          <ul className="flex flex-col gap-6 mb-8">
-            {orders?.map((order, index) => (
+        {!orders || orders.length === 0 ? (
+          <div className="flex flex-col items-start gap-4 rounded-md border border-dashed border-line px-5 py-6">
+            <p className="flex items-center gap-3 text-taupe">
+              <Package className="size-5 text-rose-deep" strokeWidth={1.5} />
+              You have not placed an order yet.
+            </p>
+            <Button asChild size="sm">
+              <Link href="/shop">Start shopping</Link>
+            </Button>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {orders.map((order) => (
               <li key={order.id}>
                 <OrderItem order={order} />
               </li>
             ))}
           </ul>
         )}
-
-        <Button asChild variant="default">
-          <Link href="/orders">View all orders</Link>
-        </Button>
-      </div>
+      </section>
     </>
   )
 }

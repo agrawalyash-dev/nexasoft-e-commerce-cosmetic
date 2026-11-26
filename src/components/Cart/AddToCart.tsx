@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button'
 import type { Product, Variant } from '@/payload-types'
 
 import { useCart } from '@payloadcms/plugin-ecommerce/client/react'
-import clsx from 'clsx'
+import { useCartDrawer } from '@/providers/CartDrawer'
+import { Check, ShoppingBag } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
-import React, { useCallback, useMemo } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 type Props = {
   product: Product
@@ -37,18 +38,30 @@ export function AddToCart({ product }: Props) {
     return undefined
   }, [product.enableVariants, searchParams, variants])
 
-  const addToCart = useCallback(
-    (e: React.FormEvent<HTMLButtonElement>) => {
-      e.preventDefault()
+  const [adding, setAdding] = useState(false)
+  const [justAdded, setJustAdded] = useState(false)
+  const { openCart } = useCartDrawer()
 
-      addItem({
-        product: product.id,
-        variant: selectedVariant?.id ?? undefined,
-      }).then(() => {
-        toast.success('Item added to cart.')
-      })
+  const addToCart = useCallback(
+    async (e: React.FormEvent<HTMLButtonElement>) => {
+      e.preventDefault()
+      if (adding) return
+      setAdding(true)
+      try {
+        await addItem({
+          product: product.id,
+          variant: selectedVariant?.id ?? undefined,
+        })
+        setJustAdded(true)
+        setTimeout(() => setJustAdded(false), 2000)
+        openCart()
+      } catch {
+        toast.error('Could not add this to your bag. Please try again.')
+      } finally {
+        setAdding(false)
+      }
     },
-    [addItem, product, selectedVariant],
+    [adding, addItem, openCart, product, selectedVariant],
   )
 
   const disabled = useMemo<boolean>(() => {
@@ -94,18 +107,38 @@ export function AddToCart({ product }: Props) {
     return false
   }, [selectedVariant, cart?.items, product])
 
+  const needsChoice = product.enableVariants && !selectedVariant
+  const firstType = product.variantTypes?.find((type) => typeof type === 'object')
+  const optionName =
+    firstType && typeof firstType === 'object' ? firstType.label.toLowerCase() : 'option'
+  const outOfStock = product.enableVariants
+    ? selectedVariant?.inventory === 0
+    : product.inventory === 0
+
   return (
     <Button
-      aria-label="Add to cart"
-      variant={'outline'}
-      className={clsx({
-        'hover:opacity-90': true,
-      })}
-      disabled={disabled || isLoading}
+      aria-label={justAdded ? 'Added to bag' : 'Add to bag'}
+      className="w-full"
+      disabled={(disabled || isLoading) && !adding}
+      loading={adding}
       onClick={addToCart}
+      size="lg"
       type="submit"
     >
-      Add To Cart
+      {adding ? null : justAdded ? (
+        <Check className="size-[1.1rem]" strokeWidth={2} />
+      ) : (
+        <ShoppingBag className="size-[1.1rem]" strokeWidth={1.75} />
+      )}
+      {adding
+        ? 'Adding to bag…'
+        : justAdded
+          ? 'Added to bag'
+          : needsChoice
+            ? `Choose a ${optionName}`
+            : outOfStock
+              ? 'Out of stock'
+              : 'Add to bag'}
     </Button>
   )
 }

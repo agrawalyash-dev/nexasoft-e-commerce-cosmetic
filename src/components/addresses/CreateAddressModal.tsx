@@ -1,5 +1,6 @@
 'use client'
 import { Button } from '@/components/ui/button'
+import { Pencil, Plus } from 'lucide-react'
 import React, { useState } from 'react'
 import {
   Dialog,
@@ -52,7 +53,14 @@ export const CreateAddressModal: React.FC<Props> = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild disabled={disabled}>
-        <Button variant={'outline'}>{buttonText}</Button>
+        <Button size="sm" variant={'outline'}>
+          {buttonText === 'Edit' ? (
+            <Pencil className="size-3.5" strokeWidth={1.75} />
+          ) : (
+            <Plus className="size-4" strokeWidth={1.75} />
+          )}
+          {buttonText}
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

@@ -12,7 +12,7 @@ export const CallToActionBlock: React.FC<
 > = ({ links, richText }) => {
   return (
     <div className="container">
-      <div className="bg-card rounded border-border border p-4 flex flex-col gap-8 md:flex-row md:justify-between md:items-center">
+      <div className="flex flex-col gap-8 rounded-md bg-petal px-8 py-10 md:flex-row md:items-center md:justify-between md:px-12 [&_h2]:font-display [&_h3]:font-display">
         <div className="max-w-3xl flex items-center">
           {richText && <RichText className="mb-0" data={richText} enableGutter={false} />}
         </div>

@@ -46,15 +46,16 @@ export default async function AddressesPage() {
 
   return (
     <>
-      <div className="border p-8 rounded-lg bg-primary-foreground">
-        <h1 className="text-3xl font-medium mb-8">Addresses</h1>
-
-        <div className="mb-8">
-          <AddressListing />
+      <section className="rounded-md border border-line bg-card p-6 md:p-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl text-cocoa">Saved addresses</h2>
+            <p className="mt-1 text-sm text-taupe">Choose from these at checkout.</p>
+          </div>
+          <CreateAddressModal />
         </div>
-
-        <CreateAddressModal />
-      </div>
+        <AddressListing />
+      </section>
     </>
   )
 }

@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { RenderParams } from '@/components/RenderParams'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import React from 'react'
+import { AuthShell } from '@/components/AuthShell'
 import { headers as getHeaders } from 'next/headers'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
@@ -20,11 +21,14 @@ export default async function CreateAccount() {
   }
 
   return (
-    <div className="container py-16">
-      <h1 className="text-xl mb-4">Create Account</h1>
+    <AuthShell
+      aside="Save your addresses, follow your orders and check out in a few taps."
+      description="It takes less than a minute."
+      title="Create an account"
+    >
       <RenderParams />
       <CreateAccountForm />
-    </div>
+    </AuthShell>
   )
 }
 

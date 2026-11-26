@@ -8,8 +8,8 @@ import { RichText } from '@/components/RichText'
 
 export const MediumImpactHero: React.FC<Page['hero']> = ({ links, media, richText }) => {
   return (
-    <div className="">
-      <div className="container mb-8">
+    <div className="pt-10 md:pt-14">
+      <div className="container mb-10 max-w-3xl [&_h1]:font-display [&_h1]:text-title">
         {richText && <RichText className="mb-6" data={richText} enableGutter={false} />}
 
         {Array.isArray(links) && links.length > 0 && (
@@ -28,8 +28,8 @@ export const MediumImpactHero: React.FC<Page['hero']> = ({ links, media, richTex
         {media && typeof media === 'object' && (
           <div>
             <Media
-              className="-mx-4 md:-mx-8 2xl:-mx-16"
-              imgClassName=""
+              className="overflow-hidden rounded-[3px]"
+              imgClassName="w-full"
               priority
               resource={media}
             />

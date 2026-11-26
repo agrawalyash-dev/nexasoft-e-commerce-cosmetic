@@ -1,17 +1,18 @@
 'use client'
 
 import { CartItem } from '@/components/Cart'
+import { cn } from '@/utilities/cn'
 import { useCart } from '@payloadcms/plugin-ecommerce/client/react'
-import clsx from 'clsx'
-import { MinusIcon, PlusIcon } from 'lucide-react'
-import React, { useMemo } from 'react'
+import { Loader2, MinusIcon, PlusIcon } from 'lucide-react'
+import React, { useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
-export function EditItemQuantityButton({ type, item }: { item: CartItem; type: 'minus' | 'plus' }) {
-  const { decrementItem, incrementItem, isLoading } = useCart()
+/** − [qty] + stepper for one bag line. Shows a spinner while the change is saved. */
+export function QuantityStepper({ item, className }: { item: CartItem; className?: string }) {
+  const { decrementItem, incrementItem } = useCart()
+  const [pending, setPending] = useState<'plus' | 'minus' | null>(null)
 
-  const disabled = useMemo(() => {
-    if (!item.id) return true
-
+  const maxReached = useMemo(() => {
     const target =
       item.variant && typeof item.variant === 'object'
         ? item.variant
@@ -19,51 +20,66 @@ export function EditItemQuantityButton({ type, item }: { item: CartItem; type: '
           ? item.product
           : null
 
-    if (
-      target &&
-      typeof target === 'object' &&
-      target.inventory !== undefined &&
-      target.inventory !== null
-    ) {
-      if (type === 'plus' && item.quantity !== undefined && item.quantity !== null) {
-        return item.quantity >= target.inventory
-      }
+    if (target && typeof target.inventory === 'number' && typeof item.quantity === 'number') {
+      return item.quantity >= target.inventory
     }
-
     return false
-  }, [item, type])
+  }, [item])
+
+  const change = async (type: 'plus' | 'minus') => {
+    if (!item.id || pending) return
+    setPending(type)
+    try {
+      if (type === 'plus') await incrementItem(item.id)
+      else await decrementItem(item.id)
+    } catch {
+      toast.error('Could not update the quantity. Please try again.')
+    } finally {
+      setPending(null)
+    }
+  }
+
+  const buttonClass =
+    'flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-cocoa transition-colors hover:bg-petal disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent'
 
   return (
-    <form>
+    <div
+      aria-busy={Boolean(pending) || undefined}
+      className={cn(
+        'flex h-10 items-center gap-0.5 rounded-full border border-line bg-card px-0.5',
+        className,
+      )}
+    >
       <button
-        disabled={disabled || isLoading}
-        aria-label={type === 'plus' ? 'Increase item quantity' : 'Reduce item quantity'}
-        className={clsx(
-          'ease hover:cursor-pointer flex h-full min-w-[36px] max-w-[36px] flex-none items-center justify-center rounded-full px-2 transition-all duration-200 hover:border-neutral-800 hover:opacity-80',
-          {
-            'cursor-not-allowed': disabled || isLoading,
-            'ml-auto': type === 'minus',
-          },
-        )}
-        onClick={(e: React.FormEvent<HTMLButtonElement>) => {
-          e.preventDefault()
-
-          if (item.id) {
-            if (type === 'plus') {
-              incrementItem(item.id)
-            } else {
-              decrementItem(item.id)
-            }
-          }
-        }}
+        aria-label="Reduce quantity"
+        className={buttonClass}
+        disabled={Boolean(pending)}
+        onClick={() => change('minus')}
         type="button"
       >
-        {type === 'plus' ? (
-          <PlusIcon className="h-4 w-4 dark:text-neutral-500 hover:text-blue-300" />
-        ) : (
-          <MinusIcon className="h-4 w-4 dark:text-neutral-500 hover:text-blue-300" />
-        )}
+        <MinusIcon className="size-3.5" strokeWidth={2} />
       </button>
-    </form>
+      <span
+        className="tabular flex w-6 items-center justify-center text-sm font-medium"
+        aria-live="polite"
+      >
+        {pending ? <Loader2 className="size-3.5 animate-spin text-taupe" /> : item.quantity}
+      </span>
+      <button
+        aria-label="Increase quantity"
+        className={buttonClass}
+        disabled={Boolean(pending) || maxReached}
+        onClick={() => change('plus')}
+        title={maxReached ? 'No more in stock' : undefined}
+        type="button"
+      >
+        <PlusIcon className="size-3.5" strokeWidth={2} />
+      </button>
+    </div>
   )
+}
+
+/** Kept for compatibility with older imports */
+export function EditItemQuantityButton({ item }: { item: CartItem; type: 'minus' | 'plus' }) {
+  return <QuantityStepper item={item} />
 }

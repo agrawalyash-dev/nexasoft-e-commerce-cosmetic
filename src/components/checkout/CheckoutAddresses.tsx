@@ -31,19 +31,18 @@ export const CheckoutAddresses: React.FC<Props> = ({
 
   if (!addresses || addresses.length === 0) {
     return (
-      <div>
-        <p>No addresses found. Please add an address.</p>
-
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-taupe">Add the address we should deliver to.</p>
         <CreateAddressModal />
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <div>
-        <h3 className="text-xl font-medium mb-2">{heading}</h3>
-        <p className="text-muted-foreground">{description}</p>
+        <h3 className="mb-1 font-medium">{heading}</h3>
+        <p className="text-sm text-taupe">{description}</p>
       </div>
       <AddressesModal setAddress={setAddress} />
     </div>
@@ -78,11 +77,12 @@ const AddressesModal: React.FC<Props> = ({ setAddress }) => {
         <div className="flex flex-col gap-12">
           <ul className="flex flex-col gap-8">
             {addresses.map((address) => (
-              <li key={address.id} className="border-b pb-8 last:border-none">
+              <li className="border-b border-line pb-6 last:border-none" key={address.id}>
                 <AddressItem
                   address={address}
                   beforeActions={
                     <Button
+                      size="sm"
                       onClick={(e) => {
                         e.preventDefault()
                         setAddress(address)

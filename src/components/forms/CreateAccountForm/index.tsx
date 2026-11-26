@@ -75,66 +75,60 @@ export const CreateAccountForm: React.FC = () => {
   )
 
   return (
-    <form className="max-w-lg py-4" onSubmit={handleSubmit(onSubmit)}>
-      <div className="prose dark:prose-invert mb-6">
-        <p>
-          {`This is where new customers can signup and create a new account. To manage all users, `}
-          <Link href="/admin/collections/users">login to the admin dashboard</Link>.
-        </p>
-      </div>
-
+    <form noValidate onSubmit={handleSubmit(onSubmit)}>
       <Message error={error} />
 
-      <div className="flex flex-col gap-8 mb-8">
+      <div className="flex flex-col gap-6">
         <FormItem>
-          <Label htmlFor="email" className="mb-2">
-            Email Address
-          </Label>
+          <Label htmlFor="email">Email</Label>
           <Input
+            autoComplete="email"
             id="email"
-            {...register('email', { required: 'Email is required.' })}
+            {...register('email', { required: 'Enter your email address.' })}
             type="email"
           />
           {errors.email && <FormError message={errors.email.message} />}
         </FormItem>
 
         <FormItem>
-          <Label htmlFor="password" className="mb-2">
-            New password
-          </Label>
+          <Label htmlFor="password">Password</Label>
           <Input
+            autoComplete="new-password"
             id="password"
-            {...register('password', { required: 'Password is required.' })}
+            {...register('password', { required: 'Choose a password.' })}
             type="password"
           />
           {errors.password && <FormError message={errors.password.message} />}
         </FormItem>
 
         <FormItem>
-          <Label htmlFor="passwordConfirm" className="mb-2">
-            Confirm Password
-          </Label>
+          <Label htmlFor="passwordConfirm">Confirm password</Label>
           <Input
+            autoComplete="new-password"
             id="passwordConfirm"
             {...register('passwordConfirm', {
-              required: 'Please confirm your password.',
-              validate: (value) => value === password.current || 'The passwords do not match',
+              required: 'Type your password again.',
+              validate: (value) => value === password.current || 'The passwords do not match.',
             })}
             type="password"
           />
           {errors.passwordConfirm && <FormError message={errors.passwordConfirm.message} />}
         </FormItem>
       </div>
-      <Button disabled={loading} type="submit" variant="default">
-        {loading ? 'Processing' : 'Create Account'}
+
+      <Button className="mt-8 w-full" loading={loading} size="lg" type="submit">
+        {loading ? 'Creating your account…' : 'Create account'}
       </Button>
 
-      <div className="prose dark:prose-invert mt-8">
-        <p>
-          {'Already have an account? '}
-          <Link href={`/login${allParams}`}>Login</Link>
-        </p>
-      </div>
+      <p className="mt-8 border-t border-line pt-6 text-center text-[0.9375rem] text-taupe">
+        Already have an account?{' '}
+        <Link
+          className="text-cocoa underline decoration-cocoa/30 underline-offset-4 hover:decoration-cocoa"
+          href={`/login${allParams}`}
+        >
+          Log in
+        </Link>
+      </p>
     </form>
   )
 }

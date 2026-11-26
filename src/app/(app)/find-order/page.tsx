@@ -12,11 +12,7 @@ export default async function FindOrderPage() {
   const payload = await getPayload({ config: configPromise })
   const { user } = await payload.auth({ headers })
 
-  return (
-    <div className="container py-16">
-      <FindOrderForm initialEmail={user?.email} />
-    </div>
-  )
+  return <FindOrderForm initialEmail={user?.email} />
 }
 
 export const metadata: Metadata = {

@@ -32,7 +32,7 @@ export const LoginForm: React.FC = () => {
   const [error, setError] = React.useState<null | string>(null)
 
   const {
-    formState: { errors, isLoading },
+    formState: { errors, isSubmitting },
     handleSubmit,
     register,
   } = useForm<FormData>()
@@ -43,54 +43,60 @@ export const LoginForm: React.FC = () => {
         await login(data)
         router.push(redirect.current)
       } catch (_) {
-        setError('There was an error with the credentials provided. Please try again.')
+        setError('That email and password do not match. Check them and try again.')
       }
     },
     [login, router],
   )
 
   return (
-    <form className="" onSubmit={handleSubmit(onSubmit)}>
-      <Message className="classes.message" error={error} />
-      <div className="flex flex-col gap-8">
+    <form noValidate onSubmit={handleSubmit(onSubmit)}>
+      <Message error={error} />
+      <div className="flex flex-col gap-6">
         <FormItem>
           <Label htmlFor="email">Email</Label>
           <Input
+            autoComplete="email"
             id="email"
             type="email"
-            {...register('email', { required: 'Email is required.' })}
+            {...register('email', { required: 'Enter your email address.' })}
           />
           {errors.email && <FormError message={errors.email.message} />}
         </FormItem>
 
         <FormItem>
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Password</Label>
+            <Link
+              className="text-sm text-taupe underline-offset-4 hover:text-cocoa hover:underline"
+              href={`/forgot-password${allParams}`}
+            >
+              Forgot password?
+            </Link>
+          </div>
           <Input
+            autoComplete="current-password"
             id="password"
             type="password"
-            {...register('password', { required: 'Please provide a password.' })}
+            {...register('password', { required: 'Enter your password.' })}
           />
           {errors.password && <FormError message={errors.password.message} />}
         </FormItem>
-
-        <div className="text-primary/70 mb-6 prose prose-a:hover:text-primary dark:prose-invert">
-          <p>
-            Forgot your password?{' '}
-            <Link href={`/forgot-password${allParams}`}>Click here to reset it</Link>
-          </p>
-        </div>
       </div>
 
-      <div className="flex gap-4 justify-between">
-        <Button asChild variant="outline" size="lg">
-          <Link href={`/create-account${allParams}`} className="grow max-w-[50%]">
-            Create an account
-          </Link>
-        </Button>
-        <Button className="grow" disabled={isLoading} size="lg" type="submit" variant="default">
-          {isLoading ? 'Processing' : 'Continue'}
-        </Button>
-      </div>
+      <Button className="mt-8 w-full" loading={isSubmitting} size="lg" type="submit">
+        {isSubmitting ? 'Logging in…' : 'Log in'}
+      </Button>
+
+      <p className="mt-8 border-t border-line pt-6 text-center text-[0.9375rem] text-taupe">
+        New here?{' '}
+        <Link
+          className="text-cocoa underline decoration-cocoa/30 underline-offset-4 hover:decoration-cocoa"
+          href={`/create-account${allParams}`}
+        >
+          Create an account
+        </Link>
+      </p>
     </form>
   )
 }

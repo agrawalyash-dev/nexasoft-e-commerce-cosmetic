@@ -55,49 +55,33 @@ export const ProductItem: React.FC<Props> = ({
     }
   }
 
-  const itemPrice = variant?.priceInUSD || product.priceInUSD
+  const itemPrice = variant?.priceInINR || product.priceInINR
   const itemURL = `/products/${product.slug}${variant ? `?variant=${variant.id}` : ''}`
+
+  const optionLabel = variant?.options
+    ?.map((option) => (typeof option === 'object' ? option.label : null))
+    .filter(Boolean)
+    .join(', ')
 
   return (
     <div className="flex items-center gap-4">
-      <div className="flex items-stretch justify-stretch h-20 w-20 p-2 rounded-lg border">
-        <div className="relative w-full h-full">
-          {image && typeof image !== 'string' && (
-            <Media className="" fill imgClassName="rounded-lg object-cover" resource={image} />
-          )}
-        </div>
+      <div className="relative h-24 w-[4.75rem] shrink-0 overflow-hidden rounded-[3px] bg-petal">
+        {image && typeof image !== 'string' && (
+          <Media fill imgClassName="object-cover" resource={image} size="80px" />
+        )}
       </div>
-      <div className="flex grow justify-between items-center">
-        <div className="flex flex-col gap-1">
-          <p className="font-medium text-lg">
-            <Link href={itemURL}>{title}</Link>
-          </p>
-          {variant && (
-            <p className="text-sm font-mono text-primary/50 tracking-widest">
-              {variant.options
-                ?.map((option) => {
-                  if (typeof option === 'object') return option.label
-                  return null
-                })
-                .join(', ')}
-            </p>
-          )}
-          <div>
-            {'x'}
-            {quantity}
-          </div>
+      <div className="flex min-w-0 grow items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <Link className="font-display text-lg leading-snug hover:underline" href={itemURL}>
+            {title}
+          </Link>
+          {optionLabel ? <p className="text-sm text-taupe">{optionLabel}</p> : null}
+          <p className="tabular text-sm text-taupe">Qty {quantity}</p>
         </div>
 
-        {itemPrice && quantity && (
-          <div className="text-right">
-            <p className="font-medium text-lg">Subtotal</p>
-            <Price
-              className="font-mono text-primary/50 text-sm"
-              amount={itemPrice * quantity}
-              currencyCode={currencyCode}
-            />
-          </div>
-        )}
+        {itemPrice && quantity ? (
+          <Price amount={itemPrice * quantity} className="shrink-0 text-[0.9375rem] font-medium" />
+        ) : null}
       </div>
     </div>
   )

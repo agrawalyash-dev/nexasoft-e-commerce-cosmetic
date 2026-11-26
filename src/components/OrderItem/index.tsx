@@ -1,8 +1,8 @@
 import { OrderStatus } from '@/components/OrderStatus'
 import { Price } from '@/components/Price'
-import { Button } from '@/components/ui/button'
 import { Order } from '@/payload-types'
 import { formatDateTime } from '@/utilities/formatDateTime'
+import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 
 type Props = {
@@ -10,39 +10,32 @@ type Props = {
 }
 
 export const OrderItem: React.FC<Props> = ({ order }) => {
-  const itemsLabel = order.items?.length === 1 ? 'Item' : 'Items'
+  const count = order.items?.reduce((total, item) => total + (item.quantity || 0), 0) || 0
 
   return (
-    <div className="bg-card border rounded-lg px-4 py-2 md:px-6 md:py-4 flex flex-col sm:flex-row gap-12 sm:items-center sm:justify-between">
-      <div className="flex flex-col gap-4">
-        <h3 className="text-sm uppercase font-mono tracking-widest text-primary/50 truncate max-w-32 sm:max-w-none">{`#${order.id}`}</h3>
-
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-6">
-          <p className="text-xl">
-            <time dateTime={order.createdAt}>
-              {formatDateTime({ date: order.createdAt, format: 'MMMM dd, yyyy' })}
-            </time>
-          </p>
-
+    <Link
+      className="group flex items-center justify-between gap-6 rounded-md border border-line bg-card px-5 py-5 transition-colors hover:border-cocoa/40 md:px-6"
+      href={`/orders/${order.id}`}
+    >
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="font-display text-xl">Order {`#${order.id}`}</p>
           {order.status && <OrderStatus status={order.status} />}
         </div>
-
-        <p className="flex gap-2 text-xs text-primary/80">
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-taupe">
+          <time dateTime={order.createdAt}>
+            {formatDateTime({ date: order.createdAt, format: 'dd MMM yyyy' })}
+          </time>
           <span>
-            {order.items?.length} {itemsLabel}
+            {count} {count === 1 ? 'item' : 'items'}
           </span>
-          {order.amount && (
-            <>
-              <span>•</span>
-              <Price as="span" amount={order.amount} currencyCode={order.currency ?? undefined} />
-            </>
-          )}
+          {order.amount ? <Price as="span" amount={order.amount} className="text-cocoa" /> : null}
         </p>
       </div>
-
-      <Button variant="outline" asChild className="self-start sm:self-auto">
-        <Link href={`/orders/${order.id}`}>View Order</Link>
-      </Button>
-    </div>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line transition-colors group-hover:border-cocoa group-hover:bg-cocoa group-hover:text-ivory">
+        <ChevronRight className="size-4" strokeWidth={1.5} />
+        <span className="sr-only">View order</span>
+      </span>
+    </Link>
   )
 }

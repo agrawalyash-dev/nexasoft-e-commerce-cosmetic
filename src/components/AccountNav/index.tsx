@@ -1,7 +1,7 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
-import clsx from 'clsx'
+import { cn } from '@/utilities/cn'
+import { LogOut, MapPin, Package, UserRound } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -9,62 +9,63 @@ type Props = {
   className?: string
 }
 
+const items = [
+  {
+    href: '/account',
+    label: 'Account details',
+    Icon: UserRound,
+    match: (p: string) => p === '/account',
+  },
+  {
+    href: '/orders',
+    label: 'Orders',
+    Icon: Package,
+    match: (p: string) => p.startsWith('/orders'),
+  },
+  {
+    href: '/account/addresses',
+    label: 'Addresses',
+    Icon: MapPin,
+    match: (p: string) => p.startsWith('/account/addresses'),
+  },
+]
+
 export const AccountNav: React.FC<Props> = ({ className }) => {
   const pathname = usePathname()
 
   return (
-    <div className={clsx(className)}>
-      <ul className="flex flex-col gap-2">
-        <li>
-          <Button asChild variant="link">
-            <Link
-              href="/account"
-              className={clsx('text-primary/50 hover:text-primary hover:no-underline', {
-                'text-primary': pathname === '/account',
-              })}
-            >
-              Account settings
-            </Link>
-          </Button>
-        </li>
-
-        <li>
-          <Button asChild variant="link">
-            <Link
-              href="/account/addresses"
-              className={clsx('text-primary/50 hover:text-primary hover:no-underline', {
-                'text-primary': pathname === '/account/addresses',
-              })}
-            >
-              Addresses
-            </Link>
-          </Button>
-        </li>
-
-        <li>
-          <Button
-            asChild
-            variant="link"
-            className={clsx('text-primary/50 hover:text-primary hover:no-underline', {
-              'text-primary': pathname === '/orders' || pathname.includes('/orders'),
-            })}
+    <nav aria-label="Account" className={className}>
+      <ul className="flex flex-wrap gap-2 md:flex-col md:flex-nowrap md:gap-1">
+        {items.map(({ href, label, Icon, match }) => {
+          const active = match(pathname)
+          return (
+            <li className="shrink-0" key={href}>
+              <Link
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors md:rounded-lg md:border-0 md:px-4 md:py-2.5 md:text-[0.9375rem]',
+                  active
+                    ? 'border-cocoa bg-cocoa text-ivory md:bg-petal md:text-cocoa'
+                    : 'border-line bg-card text-cocoa hover:border-cocoa md:bg-transparent md:text-taupe md:hover:bg-petal/60 md:hover:text-cocoa',
+                )}
+                href={href}
+              >
+                <Icon className="size-4 md:size-[1.1rem]" strokeWidth={1.75} />
+                {label}
+              </Link>
+            </li>
+          )
+        })}
+        <li className="shrink-0 md:mt-4 md:border-t md:border-line md:pt-4">
+          <Link
+            className="flex items-center gap-2.5 rounded-full border border-line bg-card px-4 py-2 text-sm font-medium text-cocoa transition-colors hover:border-cocoa md:rounded-lg md:border-0 md:bg-transparent md:px-4 md:py-2.5 md:text-[0.9375rem] md:text-taupe md:hover:bg-petal/60 md:hover:text-cocoa"
+            href="/logout"
           >
-            <Link href="/orders">Orders</Link>
-          </Button>
+            <LogOut className="size-4 md:size-[1.1rem]" strokeWidth={1.75} />
+            Log out
+          </Link>
         </li>
       </ul>
-
-      <hr className="w-full border-white/5" />
-
-      <Button
-        asChild
-        variant="link"
-        className={clsx('text-primary/50 hover:text-primary hover:no-underline', {
-          'text-primary': pathname === '/logout',
-        })}
-      >
-        <Link href="/logout">Log out</Link>
-      </Button>
-    </div>
+    </nav>
   )
 }

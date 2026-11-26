@@ -28,6 +28,9 @@ import { isAdmin } from '@/access/isAdmin'
 import { isDocumentOwner } from '@/access/isDocumentOwner'
 import { currenciesConfig } from '@/lib/currency'
 
+import { cloudStoragePlugin } from '@payloadcms/plugin-cloud-storage'
+import { cloudinaryAdapter } from '@/storage/cloudinaryAdapter'
+
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
   return doc?.title ? `${doc.title} | Payload Ecommerce Template` : 'Payload Ecommerce Template'
 }
@@ -447,9 +450,7 @@ export const plugins: Plugin[] = [
                   return [
                     ...rootFeatures,
                     FixedToolbarFeature(),
-                    HeadingFeature({
-                      enabledHeadingSizes: ['h1', 'h2', 'h3', 'h4'],
-                    }),
+                    HeadingFeature({ enabledHeadingSizes: ['h1', 'h2', 'h3', 'h4'] }),
                   ]
                 },
               }),
@@ -461,7 +462,6 @@ export const plugins: Plugin[] = [
     },
   }),
   ecommercePlugin({
-    currencies: currenciesConfig,
     access: {
       adminOnlyFieldAccess,
       adminOrPublishedStatus,
@@ -472,6 +472,7 @@ export const plugins: Plugin[] = [
     customers: {
       slug: 'users',
     },
+    currencies: currenciesConfig,
     carts: {
       allowGuestCarts,
       cartsCollectionOverride: ({ defaultCollection }) => ({
@@ -562,6 +563,20 @@ export const plugins: Plugin[] = [
     },
     products: {
       productsCollectionOverride: ProductsCollection,
+    },
+  }),
+  cloudStoragePlugin({
+    collections: {
+      media: {
+        adapter: cloudinaryAdapter({
+          cloudName: process.env.CLOUDINARY_CLOUD_NAME!,
+          apiKey: process.env.CLOUDINARY_API_KEY!,
+          apiSecret: process.env.CLOUDINARY_API_SECRET!,
+        }),
+        prefix: 'payload-media', // Cloudinary folder
+        disableLocalStorage: true,
+        disablePayloadAccessControl: true, // URLs point straight at res.cloudinary.com
+      },
     },
   }),
 ]

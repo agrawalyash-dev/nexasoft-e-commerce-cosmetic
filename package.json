@@ -19,13 +19,18 @@
     "stripe-webhooks": "stripe listen --forward-to localhost:3000/api/payments/stripe/webhooks",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
-    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts"
+    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@payloadcms/admin-bar": "3.94.2",
+    "@payloadcms/db-postgres": "3.94.2",
     "@payloadcms/email-nodemailer": "3.94.2",
+    "@payloadcms/email-resend": "3.94.2",
     "@payloadcms/live-preview-react": "3.94.2",
     "@payloadcms/next": "3.94.2",
+    "@payloadcms/plugin-cloud-storage": "^3.94.2",
     "@payloadcms/plugin-ecommerce": "3.94.2",
     "@payloadcms/plugin-form-builder": "3.94.2",
     "@payloadcms/plugin-seo": "3.94.2",
@@ -41,6 +46,7 @@
     "@stripe/react-stripe-js": "^3",
     "@stripe/stripe-js": "^4.0.0",
     "class-variance-authority": "^0.7.0",
+    "cloudinary": "^2.11.0",
     "clsx": "^2.1.0",
     "cross-env": "^7.0.3",
     "date-fns": "^4.1.0",
@@ -62,8 +68,7 @@
     "sharp": "0.35.4",
     "sonner": "^1.7.2",
     "stripe": "18.5.0",
-    "tailwind-merge": "^3.4.0",
-    "@payloadcms/db-postgres": "3.94.2"
+    "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

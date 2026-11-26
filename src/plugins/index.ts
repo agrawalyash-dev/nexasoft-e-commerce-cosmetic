@@ -16,6 +16,9 @@ import { customerOnlyFieldAccess } from '@/access/customerOnlyFieldAccess'
 import { isAdmin } from '@/access/isAdmin'
 import { isDocumentOwner } from '@/access/isDocumentOwner'
 
+import { cloudStoragePlugin } from '@payloadcms/plugin-cloud-storage'
+import { cloudinaryAdapter } from '@/storage/cloudinaryAdapter'
+
 const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
   return doc?.title ? `${doc.title} | Payload Ecommerce Template` : 'Payload Ecommerce Template'
 }
@@ -126,6 +129,20 @@ export const plugins: Plugin[] = [
     },
     products: {
       productsCollectionOverride: ProductsCollection,
+    },
+  }),
+  cloudStoragePlugin({
+    collections: {
+      media: {
+        adapter: cloudinaryAdapter({
+          cloudName: process.env.CLOUDINARY_CLOUD_NAME!,
+          apiKey: process.env.CLOUDINARY_API_KEY!,
+          apiSecret: process.env.CLOUDINARY_API_SECRET!,
+        }),
+        prefix: 'payload-media', // Cloudinary folder
+        disableLocalStorage: true,
+        disablePayloadAccessControl: true, // URLs point straight at res.cloudinary.com
+      },
     },
   }),
 ]

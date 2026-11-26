@@ -1,6 +1,5 @@
-import { Button } from '@/components/ui/button'
-import clsx from 'clsx'
-import { ShoppingCart } from 'lucide-react'
+import { cn } from '@/utilities/cn'
+import { ShoppingBag } from 'lucide-react'
 import React from 'react'
 
 export function OpenCartButton({
@@ -10,22 +9,26 @@ export function OpenCartButton({
 }: {
   className?: string
   quantity?: number
-}) {
+} & React.ComponentProps<'button'>) {
+  const label = quantity ? `Open bag, ${quantity} ${quantity === 1 ? 'item' : 'items'}` : 'Open bag'
+
   return (
-    <Button
-      variant="nav"
-      size="clear"
-      className="navLink relative items-end hover:cursor-pointer"
+    <button
+      aria-label={label}
+      className={cn(
+        'relative flex size-11 cursor-pointer items-center justify-center rounded-full text-cocoa transition-colors hover:bg-petal',
+        className,
+      )}
+      title="Bag"
+      type="button"
       {...rest}
     >
-      <span>Cart</span>
-
+      <ShoppingBag className="size-[1.3rem]" strokeWidth={1.5} />
       {quantity ? (
-        <>
-          <span>•</span>
-          <span>{quantity}</span>
-        </>
+        <span className="tabular absolute right-1 top-1 flex min-w-[1.125rem] items-center justify-center rounded-full bg-rose px-1 text-[0.6875rem] font-semibold leading-[1.125rem] text-white">
+          {quantity}
+        </span>
       ) : null}
-    </Button>
+    </button>
   )
 }

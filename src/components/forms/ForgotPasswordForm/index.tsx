@@ -6,6 +6,7 @@ import { Message } from '@/components/Message'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { AuthShell } from '@/components/AuthShell'
 import Link from 'next/link'
 import React, { Fragment, useCallback, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -19,7 +20,7 @@ export const ForgotPasswordForm: React.FC = () => {
   const [success, setSuccess] = useState(false)
 
   const {
-    formState: { errors },
+    formState: { errors, isSubmitting },
     handleSubmit,
     register,
   } = useForm<FormData>()
@@ -46,47 +47,52 @@ export const ForgotPasswordForm: React.FC = () => {
     }
   }, [])
 
+  if (success) {
+    return (
+      <AuthShell
+        description="If an account exists for that email, a reset link is on its way. It can take a couple of minutes to arrive, so check your spam folder too."
+        title="Check your email"
+      >
+        <Button asChild variant="outline">
+          <Link href="/login">Back to log in</Link>
+        </Button>
+      </AuthShell>
+    )
+  }
+
   return (
-    <Fragment>
-      {!success && (
-        <React.Fragment>
-          <h1 className="text-xl mb-4">Forgot Password</h1>
-          <div className="prose dark:prose-invert mb-8">
-            <p>
-              {`Please enter your email below. You will receive an email message with instructions on
-              how to reset your password. To manage your all users, `}
-              <Link href="/admin/collections/users">login to the admin dashboard</Link>.
-            </p>
-          </div>
-          <form className="max-w-lg" onSubmit={handleSubmit(onSubmit)}>
-            <Message className="mb-8" error={error} />
+    <AuthShell
+      description="Enter the email you signed up with and we will send you a link to set a new password."
+      title="Reset your password"
+    >
+      <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <Message error={error} />
 
-            <FormItem className="mb-8">
-              <Label htmlFor="email" className="mb-2">
-                Email address
-              </Label>
-              <Input
-                id="email"
-                {...register('email', { required: 'Please provide your email.' })}
-                type="email"
-              />
-              {errors.email && <FormError message={errors.email.message} />}
-            </FormItem>
+        <FormItem>
+          <Label htmlFor="email">Email</Label>
+          <Input
+            autoComplete="email"
+            id="email"
+            {...register('email', { required: 'Enter your email address.' })}
+            type="email"
+          />
+          {errors.email && <FormError message={errors.email.message} />}
+        </FormItem>
 
-            <Button type="submit" variant="default">
-              Forgot Password
-            </Button>
-          </form>
-        </React.Fragment>
-      )}
-      {success && (
-        <React.Fragment>
-          <h1 className="text-xl mb-4">Request submitted</h1>
-          <div className="prose dark:prose-invert">
-            <p>Check your email for a link that will allow you to securely reset your password.</p>
-          </div>
-        </React.Fragment>
-      )}
-    </Fragment>
+        <Button className="mt-8 w-full" loading={isSubmitting} size="lg" type="submit">
+          {isSubmitting ? 'Sending…' : 'Send reset link'}
+        </Button>
+
+        <p className="mt-8 border-t border-line pt-6 text-center text-[0.9375rem] text-taupe">
+          Remembered it?{' '}
+          <Link
+            className="text-cocoa underline decoration-cocoa/30 underline-offset-4 hover:decoration-cocoa"
+            href="/login"
+          >
+            Log in
+          </Link>
+        </p>
+      </form>
+    </AuthShell>
   )
 }

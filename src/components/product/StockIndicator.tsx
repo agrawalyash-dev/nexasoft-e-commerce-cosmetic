@@ -1,6 +1,7 @@
 'use client'
 import { Product, Variant } from '@/payload-types'
 import { useSearchParams } from 'next/navigation'
+import { Check, CircleAlert, Clock } from 'lucide-react'
 import { useMemo } from 'react'
 
 type Props = {
@@ -43,10 +44,28 @@ export const StockIndicator: React.FC<Props> = ({ product }) => {
     return null
   }
 
+  if (!stockQuantity) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-destructive">
+        <CircleAlert className="size-4" strokeWidth={1.75} />
+        Out of stock
+      </p>
+    )
+  }
+
+  if (stockQuantity < 10) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-rose-deep">
+        <Clock className="size-4" strokeWidth={1.75} />
+        Only {stockQuantity} left
+      </p>
+    )
+  }
+
   return (
-    <div className="uppercase font-mono text-sm font-medium text-gray-500">
-      {stockQuantity < 10 && stockQuantity > 0 && <p>Only {stockQuantity} left in stock</p>}
-      {(stockQuantity === 0 || !stockQuantity) && <p>Out of stock</p>}
-    </div>
+    <p className="flex items-center gap-2 text-sm text-taupe">
+      <Check className="size-4 text-[#5f7a58]" strokeWidth={2} />
+      In stock and ready to ship
+    </p>
   )
 }

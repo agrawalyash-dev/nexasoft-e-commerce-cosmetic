@@ -6,11 +6,7 @@ import React from 'react'
 import { ForgotPasswordForm } from '@/components/forms/ForgotPasswordForm'
 
 export default async function ForgotPasswordPage() {
-  return (
-    <div className="container py-16">
-      <ForgotPasswordForm />
-    </div>
-  )
+  return <ForgotPasswordForm />
 }
 
 export const metadata: Metadata = {

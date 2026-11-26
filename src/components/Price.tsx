@@ -1,70 +1,48 @@
-'use client'
-import { useCurrency } from '@payloadcms/plugin-ecommerce/client/react'
-import React, { useMemo } from 'react'
+import { formatPrice } from '@/lib/formatPrice'
+import { cn } from '@/utilities/cn'
+import React from 'react'
 
 type BaseProps = {
   className?: string
-  currencyCodeClassName?: string
   as?: 'span' | 'p'
+  /** Kept for compatibility. The store sells in INR only. */
+  currencyCode?: string
+  currencyCodeClassName?: string
 }
 
 type PriceFixed = {
   amount: number
-  currencyCode?: string
   highestAmount?: never
   lowestAmount?: never
 }
 
 type PriceRange = {
   amount?: never
-  currencyCode?: string
   highestAmount: number
   lowestAmount: number
 }
 
 type Props = BaseProps & (PriceFixed | PriceRange)
 
-export const Price = ({
-  amount,
-  className,
-  highestAmount,
-  lowestAmount,
-  currencyCode: currencyCodeFromProps,
-  as = 'p',
-}: Props & React.ComponentProps<'p'>) => {
-  const { formatCurrency, supportedCurrencies } = useCurrency()
-
+/** Prices are stored in paise. */
+export const Price = ({ amount, className, highestAmount, lowestAmount, as = 'p' }: Props) => {
   const Element = as
-
-  const currencyToUse = useMemo(() => {
-    if (currencyCodeFromProps) {
-      return supportedCurrencies.find((currency) => currency.code === currencyCodeFromProps)
-    }
-    return undefined
-  }, [currencyCodeFromProps, supportedCurrencies])
+  const classes = cn('tabular', className)
 
   if (typeof amount === 'number') {
-    return (
-      <Element className={className} suppressHydrationWarning>
-        {formatCurrency(amount, { currency: currencyToUse })}
-      </Element>
-    )
+    return <Element className={classes}>{formatPrice(amount)}</Element>
   }
 
   if (highestAmount && highestAmount !== lowestAmount) {
     return (
-      <Element className={className} suppressHydrationWarning>
-        {`${formatCurrency(lowestAmount, { currency: currencyToUse })} - ${formatCurrency(highestAmount, { currency: currencyToUse })}`}
+      <Element className={classes}>
+        {formatPrice(lowestAmount)} – {formatPrice(highestAmount)}
       </Element>
     )
   }
 
   if (lowestAmount) {
-    return (
-      <Element className={className} suppressHydrationWarning>
-        {`${formatCurrency(lowestAmount, { currency: currencyToUse })}`}
-      </Element>
-    )
+    return <Element className={classes}>{formatPrice(lowestAmount)}</Element>
   }
 
   return null

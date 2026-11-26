@@ -36,7 +36,9 @@ type AddressFormValues = {
 
 type Props = {
   addressID?: Config['db']['defaultIDType']
-  initialData?: Omit<Address, 'country' | 'id' | 'updatedAt' | 'createdAt'> & { country?: string }
+  initialData?: Omit<Address, 'country' | 'id' | 'updatedAt' | 'createdAt'> & {
+    country?: string
+  }
   callback?: (data: Partial<Address>) => void
   /**
    * If true, the form will not submit to the API.
@@ -53,7 +55,7 @@ export const AddressForm: React.FC<Props> = ({
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     setValue,
   } = useForm<AddressFormValues>({
     defaultValues: initialData,
@@ -113,7 +115,9 @@ export const AddressForm: React.FC<Props> = ({
             <Input
               id="firstName"
               autoComplete="given-name"
-              {...register('firstName', { required: 'First name is required.' })}
+              {...register('firstName', {
+                required: 'First name is required.',
+              })}
             />
             {errors.firstName && <FormError message={errors.firstName.message} />}
           </FormItem>
@@ -146,7 +150,9 @@ export const AddressForm: React.FC<Props> = ({
           <Input
             id="addressLine1"
             autoComplete="address-line1"
-            {...register('addressLine1', { required: 'Address line 1 is required.' })}
+            {...register('addressLine1', {
+              required: 'Address line 1 is required.',
+            })}
           />
           {errors.addressLine1 && <FormError message={errors.addressLine1.message} />}
         </FormItem>
@@ -177,7 +183,9 @@ export const AddressForm: React.FC<Props> = ({
           <Label htmlFor="postalCode">Zip Code*</Label>
           <Input
             id="postalCode"
-            {...register('postalCode', { required: 'Postal code is required.' })}
+            {...register('postalCode', {
+              required: 'Postal code is required.',
+            })}
           />
           {errors.postalCode && <FormError message={errors.postalCode.message} />}
         </FormItem>
@@ -220,7 +228,9 @@ export const AddressForm: React.FC<Props> = ({
         </FormItem>
       </div>
 
-      <Button type="submit">Submit</Button>
+      <Button className="w-full sm:w-auto" loading={isSubmitting} type="submit">
+        {isSubmitting ? 'Saving…' : 'Save address'}
+      </Button>
     </form>
   )
 }

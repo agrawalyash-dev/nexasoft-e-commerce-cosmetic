@@ -8,6 +8,9 @@ import { headers as getHeaders } from 'next/headers'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { redirect } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Package } from 'lucide-react'
+import Link from 'next/link'
 
 export default async function Orders() {
   const headers = await getHeaders()
@@ -17,7 +20,7 @@ export default async function Orders() {
   let orders: Order[] | null = null
 
   if (!user) {
-    redirect(`/login?warning=${encodeURIComponent('Please login to access your orders.')}`)
+    redirect(`/login?warning=${encodeURIComponent('Log in to see your orders.')}`)
   }
 
   try {
@@ -39,22 +42,28 @@ export default async function Orders() {
 
   return (
     <>
-      <div className="border p-8 rounded-lg bg-primary-foreground w-full">
-        <h1 className="text-3xl font-medium mb-8">Orders</h1>
-        {(!orders || !Array.isArray(orders) || orders?.length === 0) && (
-          <p className="">You have no orders.</p>
-        )}
-
-        {orders && orders.length > 0 && (
-          <ul className="flex flex-col gap-6">
-            {orders?.map((order, index) => (
+      <section className="rounded-md border border-line bg-card p-6 md:p-8">
+        <h2 className="mb-6 font-display text-2xl text-cocoa">Orders</h2>
+        {!orders || !Array.isArray(orders) || orders.length === 0 ? (
+          <div className="flex flex-col items-start gap-4 rounded-md border border-dashed border-line px-5 py-6">
+            <p className="flex items-center gap-3 text-taupe">
+              <Package className="size-5 text-rose-deep" strokeWidth={1.5} />
+              You have not placed an order yet.
+            </p>
+            <Button asChild size="sm">
+              <Link href="/shop">Start shopping</Link>
+            </Button>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {orders.map((order) => (
               <li key={order.id}>
                 <OrderItem order={order} />
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </section>
     </>
   )
 }

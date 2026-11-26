@@ -1,6 +1,8 @@
 'use client'
 
 import { useAuth } from '@/providers/Auth'
+import { Button } from '@/components/ui/button'
+import { LogOut } from 'lucide-react'
 import Link from 'next/link'
 import React, { Fragment, useEffect, useState } from 'react'
 
@@ -22,23 +24,27 @@ export const LogoutPage: React.FC = (props) => {
     void performLogout()
   }, [logout])
 
+  if (!error && !success) {
+    return <p className="py-24 text-center text-taupe">Logging you out…</p>
+  }
+
   return (
-    <Fragment>
-      {(error || success) && (
-        <div className="prose dark:prose-invert">
-          <h1>{error || success}</h1>
-          <p>
-            What would you like to do next?
-            <Fragment>
-              {' '}
-              <Link href="/search">Click here</Link>
-              {` to shop.`}
-            </Fragment>
-            {` To log back in, `}
-            <Link href="/login">click here</Link>.
-          </p>
-        </div>
-      )}
-    </Fragment>
+    <div className="flex flex-col items-center py-16 text-center">
+      <span className="flex size-16 items-center justify-center rounded-full bg-petal text-rose-deep">
+        <LogOut className="size-7" strokeWidth={1.25} />
+      </span>
+      <h1 className="mt-6 font-display text-title">
+        {success ? 'You are logged out' : 'You were already logged out'}
+      </h1>
+      <p className="mt-3 text-taupe">See you again soon.</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Button asChild>
+          <Link href="/shop">Keep shopping</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/login">Log in again</Link>
+        </Button>
+      </div>
+    </div>
   )
 }

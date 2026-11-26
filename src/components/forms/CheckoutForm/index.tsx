@@ -3,6 +3,7 @@
 import { Message } from '@/components/Message'
 import { Button } from '@/components/ui/button'
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
+import { Lock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import React, { useCallback, FormEvent } from 'react'
 import { useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
@@ -137,8 +138,15 @@ export const CheckoutForm: React.FC<Props> = ({
       {error && <Message error={error} />}
       <PaymentElement />
       <div className="mt-8 flex gap-4">
-        <Button disabled={!stripe || isLoading} type="submit" variant="default">
-          {isLoading ? 'Loading...' : 'Pay now'}
+        <Button
+          className="w-full sm:w-auto"
+          disabled={!stripe}
+          loading={isLoading}
+          size="lg"
+          type="submit"
+        >
+          {isLoading ? null : <Lock className="size-4" strokeWidth={1.75} />}
+          {isLoading ? 'Processing payment…' : 'Pay now'}
         </Button>
       </div>
     </form>

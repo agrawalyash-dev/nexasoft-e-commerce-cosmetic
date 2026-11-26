@@ -2,12 +2,12 @@ import type { Order } from '@/payload-types'
 import type { Metadata } from 'next'
 
 import { Price } from '@/components/Price'
-import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/utilities/formatDateTime'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChevronLeftIcon } from 'lucide-react'
+import { CalendarDays, ChevronLeftIcon, Mail, PartyPopper, ShoppingBag } from 'lucide-react'
+import { brand } from '@/brand'
 import { ProductItem } from '@/components/ProductItem'
 import { headers as getHeaders } from 'next/headers.js'
 import configPromise from '@payload-config'
@@ -112,89 +112,126 @@ export default async function Order({ params, searchParams }: PageProps) {
     notFound()
   }
 
+  const isRecent = Date.now() - new Date(order.createdAt).getTime() < 1000 * 60 * 60
+  const itemCount = order.items?.reduce((total, item) => total + (item.quantity || 0), 0) || 0
+
   return (
-    <div className="">
-      <div className="flex gap-8 justify-between items-center mb-6">
-        {user ? (
-          <div className="flex gap-4">
-            <Button asChild variant="ghost">
-              <Link href="/orders">
-                <ChevronLeftIcon />
-                All orders
-              </Link>
-            </Button>
-          </div>
-        ) : (
-          <div></div>
-        )}
+    <div>
+      {user ? (
+        <Link
+          className="mb-6 inline-flex items-center gap-1.5 text-sm text-taupe hover:text-cocoa"
+          href="/orders"
+        >
+          <ChevronLeftIcon className="size-4" strokeWidth={1.5} />
+          All orders
+        </Link>
+      ) : null}
 
-        <h1 className="text-sm uppercase font-mono px-2 bg-primary/10 rounded tracking-[0.07em]">
-          <span className="">{`Order #${order.id}`}</span>
-        </h1>
-      </div>
-
-      <div className="bg-card border rounded-lg px-6 py-4 flex flex-col gap-12">
-        <div className="flex flex-col gap-6 lg:flex-row lg:justify-between">
-          <div className="">
-            <p className="font-mono uppercase text-primary/50 mb-1 text-sm">Order Date</p>
-            <p className="text-lg">
-              <time dateTime={order.createdAt}>
-                {formatDateTime({ date: order.createdAt, format: 'MMMM dd, yyyy' })}
-              </time>
+      {isRecent && order.status === 'processing' ? (
+        <div className="mb-8 flex items-start gap-4 rounded-md bg-petal px-6 py-5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ivory text-rose-deep">
+            <PartyPopper className="size-5" strokeWidth={1.5} />
+          </span>
+          <div>
+            <p className="font-display text-2xl text-cocoa">Thank you for your order</p>
+            <p className="mt-1 text-taupe">
+              We have received it and will email you when it ships. Keep your order number handy if
+              you need to reach us.
             </p>
           </div>
-
-          <div className="">
-            <p className="font-mono uppercase text-primary/50 mb-1 text-sm">Total</p>
-            {order.amount && <Price className="text-lg" amount={order.amount} />}
-          </div>
-
-          {order.status && (
-            <div className="grow max-w-1/3">
-              <p className="font-mono uppercase text-primary/50 mb-1 text-sm">Status</p>
-              <OrderStatus className="text-sm" status={order.status} />
-            </div>
-          )}
         </div>
+      ) : null}
 
-        {order.items && (
-          <div>
-            <h2 className="font-mono text-primary/50 mb-4 uppercase text-sm">Items</h2>
-            <ul className="flex flex-col gap-6">
-              {order.items?.map((item, index) => {
-                if (typeof item.product === 'string') {
-                  return null
-                }
+      <div className="mb-8 flex flex-wrap items-center gap-4">
+        <h2 className="font-display text-3xl text-cocoa">{`Order #${order.id}`}</h2>
+        {order.status && <OrderStatus status={order.status} />}
+      </div>
 
-                if (!item.product || typeof item.product !== 'object') {
-                  return <div key={index}>This item is no longer available.</div>
-                }
+      <div className="grid items-start gap-8 lg:grid-cols-12">
+        <section className="rounded-md border border-line bg-card p-6 lg:col-span-7">
+          <h3 className="mb-5 flex items-center gap-2 text-[0.9375rem] font-medium text-cocoa">
+            <ShoppingBag className="size-[1.1rem] text-rose-deep" strokeWidth={1.5} />
+            {itemCount} {itemCount === 1 ? 'item' : 'items'}
+          </h3>
+          <ul className="flex flex-col divide-y divide-line">
+            {order.items?.map((item, index) => {
+              if (typeof item.product === 'string') return null
 
-                const variant =
-                  item.variant && typeof item.variant === 'object' ? item.variant : undefined
-
+              if (!item.product || typeof item.product !== 'object') {
                 return (
-                  <li key={item.id}>
-                    <ProductItem
-                      product={item.product}
-                      quantity={item.quantity}
-                      variant={variant}
-                    />
+                  <li className="py-4 text-taupe" key={index}>
+                    This product is no longer available.
                   </li>
                 )
-              })}
-            </ul>
-          </div>
-        )}
+              }
 
-        {order.shippingAddress && (
-          <div>
-            <h2 className="font-mono text-primary/50 mb-4 uppercase text-sm">Shipping Address</h2>
+              const variant =
+                item.variant && typeof item.variant === 'object' ? item.variant : undefined
 
-            {/* @ts-expect-error - some kind of type hell */}
-            <AddressItem address={order.shippingAddress} hideActions />
-          </div>
-        )}
+              return (
+                <li className="py-4 first:pt-0 last:pb-0" key={item.id}>
+                  <ProductItem product={item.product} quantity={item.quantity} variant={variant} />
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
+        <aside className="flex flex-col gap-6 lg:col-span-5">
+          <section className="rounded-md border border-line bg-card p-6">
+            <dl className="flex flex-col gap-4 text-[0.9375rem]">
+              <div className="flex items-center justify-between gap-4">
+                <dt className="flex items-center gap-2 text-taupe">
+                  <CalendarDays className="size-4" strokeWidth={1.5} />
+                  Placed on
+                </dt>
+                <dd>
+                  <time dateTime={order.createdAt}>
+                    {formatDateTime({
+                      date: order.createdAt,
+                      format: 'dd MMM yyyy',
+                    })}
+                  </time>
+                </dd>
+              </div>
+              {order.customerEmail ? (
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="flex items-center gap-2 text-taupe">
+                    <Mail className="size-4" strokeWidth={1.5} />
+                    Email
+                  </dt>
+                  <dd className="truncate">{order.customerEmail}</dd>
+                </div>
+              ) : null}
+              <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
+                <dt className="font-medium">Total paid</dt>
+                <dd>
+                  {order.amount ? (
+                    <Price amount={order.amount} className="font-display text-2xl" />
+                  ) : null}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          {order.shippingAddress ? (
+            <section className="rounded-md border border-line bg-card p-6">
+              <h3 className="mb-4 text-[0.9375rem] font-medium text-cocoa">Delivering to</h3>
+              {/* @ts-expect-error - some kind of type hell */}
+              <AddressItem address={order.shippingAddress} hideActions />
+            </section>
+          ) : null}
+
+          <p className="text-sm text-taupe">
+            Need help with this order? Write to{' '}
+            <a
+              className="text-cocoa underline underline-offset-4"
+              href={`mailto:${brand.email}?subject=Order%20${order.id}`}
+            >
+              {brand.email}
+            </a>
+          </p>
+        </aside>
       </div>
     </div>
   )

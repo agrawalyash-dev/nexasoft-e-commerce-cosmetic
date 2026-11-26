@@ -1,5 +1,7 @@
 'use client'
 
+import { AuthShell } from '@/components/AuthShell'
+import Link from 'next/link'
 import { FormError } from '@/components/forms/FormError'
 import { FormItem } from '@/components/forms/FormItem'
 import { Button } from '@/components/ui/button'
@@ -59,53 +61,52 @@ export const FindOrderForm: React.FC<Props> = ({ initialEmail }) => {
 
   if (success) {
     return (
-      <Fragment>
-        <h1 className="text-xl mb-4">Check your email</h1>
-        <div className="prose dark:prose-invert">
-          <p>
-            {`If an order exists with the provided email and order ID, we've sent you an email with a link to view your order details.`}
-          </p>
-        </div>
-      </Fragment>
+      <AuthShell
+        description="If an order matches that email and order number, we have sent you a link to view it."
+        title="Check your email"
+      >
+        <Button asChild variant="outline">
+          <Link href="/shop">Continue shopping</Link>
+        </Button>
+      </AuthShell>
     )
   }
 
   return (
-    <Fragment>
-      <h1 className="text-xl mb-4">Find my order</h1>
-      <div className="prose dark:prose-invert mb-8">
-        <p>{`Please enter your email and order ID below. We'll send you a link to view your order.`}</p>
-      </div>
-      <form className="max-w-lg flex flex-col gap-8" onSubmit={handleSubmit(onSubmit)}>
+    <AuthShell
+      aside="Ordered as a guest? You can still follow your order here."
+      description="Enter the email you used at checkout and your order number. We will email you a link to see your order."
+      title="Track your order"
+    >
+      <form className="flex flex-col gap-6" noValidate onSubmit={handleSubmit(onSubmit)}>
         <FormItem>
-          <Label htmlFor="email" className="mb-2">
-            Email address
-          </Label>
+          <Label htmlFor="email">Email</Label>
           <Input
+            autoComplete="email"
             id="email"
-            {...register('email', { required: 'Email is required.' })}
+            {...register('email', {
+              required: 'Enter the email you used at checkout.',
+            })}
             type="email"
           />
           {errors.email && <FormError message={errors.email.message} />}
         </FormItem>
         <FormItem>
-          <Label htmlFor="orderID" className="mb-2">
-            Order ID
-          </Label>
+          <Label htmlFor="orderID">Order number</Label>
           <Input
             id="orderID"
             {...register('orderID', {
-              required: 'Order ID is required.',
+              required: 'Enter your order number.',
             })}
             type="text"
           />
           {errors.orderID && <FormError message={errors.orderID.message} />}
         </FormItem>
         {submitError && <FormError message={submitError} />}
-        <Button type="submit" className="self-start" variant="default" disabled={isSubmitting}>
-          {isSubmitting ? 'Sending...' : 'Find order'}
+        <Button className="mt-2 w-full" loading={isSubmitting} size="lg" type="submit">
+          {isSubmitting ? 'Sending…' : 'Email me the link'}
         </Button>
       </form>
-    </Fragment>
+    </AuthShell>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { MapPin } from 'lucide-react'
 import React from 'react'
 import type { Address } from '@/payload-types'
 import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
@@ -24,6 +25,16 @@ type Props = {
   hideActions?: boolean
 }
 
+const countryName = (code: string) => {
+  try {
+    return code.length === 2
+      ? (new Intl.DisplayNames(['en'], { type: 'region' }).of(code.toUpperCase()) ?? code)
+      : code
+  } catch {
+    return code
+  }
+}
+
 export const AddressItem: React.FC<Props> = ({
   address,
   actions,
@@ -36,26 +47,27 @@ export const AddressItem: React.FC<Props> = ({
   }
 
   return (
-    <div className="flex items-center">
-      <div className="grow">
-        <p className="font-medium">
+    <div className="flex items-start gap-4">
+      <MapPin className="mt-1 size-[1.1rem] shrink-0 text-rose-deep" strokeWidth={1.5} />
+      <div className="grow text-[0.9375rem] leading-relaxed text-taupe">
+        <p className="font-medium text-cocoa">
           {address.title && <span>{address.title} </span>}
           {address.firstName} {address.lastName}
         </p>
-        <p>{address.company && <span>{address.company} </span>}</p>
-        <p>{address.phone && <span>{address.phone}</span>}</p>
+        {address.company && <p>{address.company}</p>}
         <p>
           {address.addressLine1}
           {address.addressLine2 && <>, {address.addressLine2}</>}
         </p>
         <p>
-          {address.city}, {address.state} {address.postalCode}
+          {[address.city, address.state].filter(Boolean).join(', ')} {address.postalCode}
         </p>
-        <p>{address.country}</p>
+        {address.country && <p>{countryName(address.country)}</p>}
+        {address.phone && <p className="mt-1">{address.phone}</p>}
       </div>
 
       {!hideActions && address.id && (
-        <div className="shrink flex flex-col gap-2">
+        <div className="flex shrink-0 flex-col gap-2">
           {actions ? (
             actions
           ) : (
@@ -64,8 +76,8 @@ export const AddressItem: React.FC<Props> = ({
               {address.id && (
                 <CreateAddressModal
                   addressID={address.id}
-                  initialData={address}
                   buttonText={'Edit'}
+                  initialData={address}
                   modalTitle={'Edit address'}
                 />
               )}

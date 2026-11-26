@@ -1,66 +1,107 @@
 'use client'
-import { CMSLink } from '@/components/Link'
-import { Cart } from '@/components/Cart'
-import { OpenCartButton } from '@/components/Cart/OpenCart'
-import Link from 'next/link'
-import React, { Suspense } from 'react'
 
-import { MobileMenu } from './MobileMenu'
 import type { Header } from 'src/payload-types'
 
-import { LogoIcon } from '@/components/icons/logo'
-import { usePathname } from 'next/navigation'
+import { brand } from '@/brand'
+import { Wordmark } from '@/components/brand/Wordmark'
+import { Cart } from '@/components/Cart'
+import { OpenCartButton } from '@/components/Cart/OpenCart'
+import { CMSLink } from '@/components/Link'
+import { useAuth } from '@/providers/Auth'
 import { cn } from '@/utilities/cn'
+import { UserRound } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname, useSearchParams } from 'next/navigation'
+import React, { Suspense } from 'react'
+
+import { HeaderSearch } from './HeaderSearch'
+import { MobileMenu } from './MobileMenu'
 
 type Props = {
   header: Header
 }
 
-export function HeaderClient({ header }: Props) {
-  const menu = header.navItems || []
+const iconButton =
+  'flex size-11 items-center justify-center rounded-full text-cocoa transition-colors hover:bg-petal'
+
+function NavLinks({ menu }: { menu: NonNullable<Header['navItems']> }) {
   const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const current = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
 
   return (
-    <div className="relative z-20 border-b">
-      <nav className="flex items-center md:items-end justify-between container pt-2">
-        <div className="block flex-none md:hidden">
-          <Suspense fallback={null}>
-            <MobileMenu menu={menu} />
-          </Suspense>
+    <ul className="hidden items-center gap-7 lg:flex">
+      {menu.map((item) => {
+        const url = item.link.url
+        const isActive = url ? current === url : false
+
+        return (
+          <li key={item.id}>
+            <CMSLink
+              {...item.link}
+              appearance="nav"
+              className={cn('navLink text-[0.9375rem]', { active: isActive })}
+              size="clear"
+            />
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export function HeaderClient({ header }: Props) {
+  const menu = header.navItems || []
+  const { user } = useAuth()
+
+  return (
+    <header className="sticky top-0 z-30">
+      {brand.announcement ? (
+        <div className="bg-cocoa px-4 py-2 text-center text-[0.8125rem] text-ivory/90">
+          {brand.announcement}
         </div>
-        <div className="flex w-full items-end justify-between">
-          <div className="flex w-full items-end gap-6 md:w-1/3">
-            <Link className="flex w-full items-center justify-center pt-4 pb-4 md:w-auto" href="/">
-              <LogoIcon className="w-6 h-auto" />
-            </Link>
+      ) : null}
+
+      <div className="border-b border-line bg-ivory/95 backdrop-blur supports-[backdrop-filter]:bg-ivory/85">
+        <nav
+          aria-label="Main"
+          className="container grid h-16 grid-cols-[1fr_auto_1fr] items-center md:h-[4.5rem]"
+        >
+          <div className="flex items-center gap-1">
+            <div className="lg:hidden">
+              <Suspense fallback={<div className="size-11" />}>
+                <MobileMenu menu={menu} />
+              </Suspense>
+            </div>
             {menu.length ? (
-              <ul className="hidden gap-4 text-sm md:flex md:items-center">
-                {menu.map((item) => (
-                  <li key={item.id}>
-                    <CMSLink
-                      {...item.link}
-                      size={'clear'}
-                      className={cn('relative navLink', {
-                        active:
-                          item.link.url && item.link.url !== '/'
-                            ? pathname.includes(item.link.url)
-                            : false,
-                      })}
-                      appearance="nav"
-                    />
-                  </li>
-                ))}
-              </ul>
+              <Suspense fallback={null}>
+                <NavLinks menu={menu} />
+              </Suspense>
             ) : null}
           </div>
 
-          <div className="flex justify-end md:w-1/3 gap-4">
+          <Link aria-label={`${brand.name} home`} className="text-cocoa" href="/">
+            <Wordmark className="text-[1rem] md:text-[1.125rem]" />
+          </Link>
+
+          <div className="flex items-center justify-end gap-0.5 md:gap-1">
+            <Suspense fallback={<div className="size-11" />}>
+              <HeaderSearch className={iconButton} />
+            </Suspense>
+            <Link
+              aria-label={user ? 'Your account' : 'Log in'}
+              className={cn(iconButton, 'hidden sm:flex')}
+              href={user ? '/account' : '/login'}
+              title={user ? 'Your account' : 'Log in'}
+            >
+              <UserRound className="size-[1.3rem]" strokeWidth={1.5} />
+            </Link>
             <Suspense fallback={<OpenCartButton />}>
               <Cart />
             </Suspense>
           </div>
-        </div>
-      </nav>
-    </div>
+        </nav>
+      </div>
+    </header>
   )
 }

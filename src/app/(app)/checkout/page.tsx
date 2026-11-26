@@ -7,9 +7,9 @@ import { CheckoutPage } from '@/components/checkout/CheckoutPage'
 
 export default function Checkout() {
   return (
-    <div className="container min-h-[90vh] flex">
+    <div className="container flex min-h-[80vh] flex-col">
       {!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY && (
-        <div>
+        <div className="mt-8 rounded-md border border-[#e6cf9f] bg-warning px-4 py-3 text-sm">
           <Fragment>
             {'To enable checkout, you must '}
             <a
@@ -31,8 +31,6 @@ export default function Checkout() {
           </Fragment>
         </div>
       )}
-
-      <h1 className="sr-only">Checkout</h1>
 
       <CheckoutPage />
     </div>

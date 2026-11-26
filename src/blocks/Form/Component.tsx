@@ -6,6 +6,8 @@ import React, { useCallback, useState } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { RichText } from '@/components/RichText'
 import { Button } from '@/components/ui/button'
+import { Message } from '@/components/Message'
+import { CircleCheck } from 'lucide-react'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 
 import { buildInitialFormState } from './buildInitialFormState'
@@ -34,6 +36,8 @@ export type FormBlockType = {
 export const FormBlock: React.FC<
   FormBlockType & {
     id?: DefaultDocumentIDType
+    /** Set to false when the page already provides its own container */
+    withContainer?: boolean
   }
 > = (props) => {
   const {
@@ -41,6 +45,7 @@ export const FormBlock: React.FC<
     form: formFromProps,
     form: { id: formID, confirmationMessage, confirmationType, redirect, submitButtonLabel } = {},
     introContent,
+    withContainer = true,
   } = props
 
   const formMethods = useForm({
@@ -60,7 +65,6 @@ export const FormBlock: React.FC<
 
   const onSubmit = useCallback(
     (data: Data) => {
-      let loadingTimerID: ReturnType<typeof setTimeout>
       const submitForm = async () => {
         setError(undefined)
 
@@ -69,10 +73,8 @@ export const FormBlock: React.FC<
           value,
         }))
 
-        // delay loading indicator by 1s
-        loadingTimerID = setTimeout(() => {
-          setIsLoading(true)
-        }, 1000)
+        // Show the loading state straight away so the click always gets feedback
+        setIsLoading(true)
 
         try {
           const req = await fetch(`${getClientSideURL()}/api/form-submissions`, {
@@ -87,8 +89,6 @@ export const FormBlock: React.FC<
           })
 
           const res = await req.json()
-
-          clearTimeout(loadingTimerID)
 
           if (req.status >= 400) {
             setIsLoading(false)
@@ -126,20 +126,30 @@ export const FormBlock: React.FC<
   )
 
   return (
-    <div className="container lg:max-w-3xl">
+    <div className={withContainer ? 'container lg:max-w-3xl' : undefined}>
       {enableIntro && introContent && !hasSubmitted && (
         <RichText className="mb-8 lg:mb-12" data={introContent} enableGutter={false} />
       )}
-      <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]">
+      <div className="rounded-2xl border border-line bg-card p-5 sm:p-8">
         <FormProvider {...formMethods}>
           {!isLoading && hasSubmitted && confirmationType === 'message' && (
-            <RichText data={confirmationMessage} />
+            <div className="flex flex-col items-center py-6 text-center" role="status">
+              <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-success text-[#2f4a2c]">
+                <CircleCheck className="size-7" strokeWidth={1.75} />
+              </span>
+              <RichText
+                className="prose-headings:text-xl prose-p:text-taupe"
+                data={confirmationMessage}
+                enableGutter={false}
+              />
+            </div>
           )}
-          {isLoading && !hasSubmitted && <p>Loading, please wait...</p>}
-          {error && <div>{`${error.status || '500'}: ${error.message || ''}`}</div>}
+          {error && (
+            <Message error={`${error.message || 'Something went wrong. Please try again.'}`} />
+          )}
           {!hasSubmitted && (
-            <form id={formID} onSubmit={handleSubmit(onSubmit)}>
-              <div className="mb-4 last:mb-0">
+            <form id={formID} noValidate onSubmit={handleSubmit(onSubmit)}>
+              <div className="mb-6 flex flex-wrap gap-x-4">
                 {formFromProps &&
                   formFromProps.fields &&
                   formFromProps.fields?.map((field, index) => {
@@ -148,7 +158,7 @@ export const FormBlock: React.FC<
 
                     if (Field) {
                       return (
-                        <div className="mb-6 last:mb-0" key={index}>
+                        <div className="mb-5 w-full last:mb-0" key={index}>
                           <Field
                             form={formFromProps}
                             {...field}
@@ -164,8 +174,14 @@ export const FormBlock: React.FC<
                   })}
               </div>
 
-              <Button form={formID} type="submit" variant="default">
-                {submitButtonLabel}
+              <Button
+                className="w-full sm:w-auto"
+                form={formID}
+                loading={isLoading}
+                size="lg"
+                type="submit"
+              >
+                {isLoading ? 'Sending…' : submitButtonLabel || 'Send'}
               </Button>
             </form>
           )}

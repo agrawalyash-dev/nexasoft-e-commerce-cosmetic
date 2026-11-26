@@ -1,92 +1,121 @@
 'use client'
-import type { Product, Variant } from '@/payload-types'
+import type { Category, Product, Variant } from '@/payload-types'
 
-import { RichText } from '@/components/RichText'
+import { brand } from '@/brand'
 import { AddToCart } from '@/components/Cart/AddToCart'
+import { promiseIcons } from '@/components/product/promiseIcons'
 import { Price } from '@/components/Price'
+import { StockIndicator } from '@/components/product/StockIndicator'
+import { RichText } from '@/components/RichText'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
+import { Leaf } from 'lucide-react'
 import React, { Suspense } from 'react'
 
 import { VariantSelector } from './VariantSelector'
-import { useCurrency } from '@payloadcms/plugin-ecommerce/client/react'
-import { StockIndicator } from '@/components/product/StockIndicator'
 
 export function ProductDescription({ product }: { product: Product }) {
-  const { currency } = useCurrency()
   let amount = 0,
     lowestAmount = 0,
     highestAmount = 0
-  const priceField = `priceIn${currency.code}` as keyof Product
+
   const hasVariants = product.enableVariants && Boolean(product.variants?.docs?.length)
 
   if (hasVariants) {
-    const priceField = `priceIn${currency.code}` as keyof Variant
-    const variantsOrderedByPrice = product.variants?.docs
-      ?.filter((variant) => variant && typeof variant === 'object')
-      .sort((a, b) => {
-        if (
-          typeof a === 'object' &&
-          typeof b === 'object' &&
-          priceField in a &&
-          priceField in b &&
-          typeof a[priceField] === 'number' &&
-          typeof b[priceField] === 'number'
-        ) {
-          return a[priceField] - b[priceField]
-        }
+    const prices = (product.variants?.docs || [])
+      .filter((variant): variant is Variant => Boolean(variant) && typeof variant === 'object')
+      .map((variant) => variant.priceInINR)
+      .filter((price): price is number => typeof price === 'number')
 
-        return 0
-      }) as Variant[]
-
-    const lowestVariant = variantsOrderedByPrice[0][priceField]
-    const highestVariant = variantsOrderedByPrice[variantsOrderedByPrice.length - 1][priceField]
-    if (
-      variantsOrderedByPrice &&
-      typeof lowestVariant === 'number' &&
-      typeof highestVariant === 'number'
-    ) {
-      lowestAmount = lowestVariant
-      highestAmount = highestVariant
+    if (prices.length) {
+      lowestAmount = Math.min(...prices)
+      highestAmount = Math.max(...prices)
     }
-  } else if (product[priceField] && typeof product[priceField] === 'number') {
-    amount = product[priceField]
+  } else if (typeof product.priceInINR === 'number') {
+    amount = product.priceInINR
   }
 
+  const category = product.categories?.find(
+    (item): item is Category => typeof item === 'object' && item !== null,
+  )
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="text-2xl font-medium">{product.title}</h1>
-        <div className="uppercase font-mono">
-          {hasVariants ? (
-            <Price highestAmount={highestAmount} lowestAmount={lowestAmount} />
-          ) : (
-            <Price amount={amount} />
-          )}
-        </div>
+    <div className="flex flex-col">
+      {category ? <p className="text-sm text-taupe">{category.title}</p> : null}
+      <h1 className="mt-2 font-display text-title text-cocoa">{product.title}</h1>
+
+      <div className="mt-4 text-xl">
+        {hasVariants ? (
+          <Price highestAmount={highestAmount} lowestAmount={lowestAmount} />
+        ) : (
+          <Price amount={amount} />
+        )}
       </div>
-      {product.description ? (
-        <RichText className="" data={product.description} enableGutter={false} />
-      ) : null}
-      <hr />
+
       {hasVariants && (
-        <>
+        <div className="mt-8">
           <Suspense fallback={null}>
             <VariantSelector product={product} />
           </Suspense>
-
-          <hr />
-        </>
+        </div>
       )}
-      <div className="flex items-center justify-between">
+
+      <div className="mt-8 flex flex-col gap-4">
         <Suspense fallback={null}>
           <StockIndicator product={product} />
         </Suspense>
-      </div>
-
-      <div className="flex items-center justify-between">
         <Suspense fallback={null}>
           <AddToCart product={product} />
         </Suspense>
       </div>
+
+      {brand.promises.length ? (
+        <ul className="mt-8 grid gap-3 rounded-md bg-card p-5 text-sm">
+          {brand.promises.slice(0, 3).map((promise) => {
+            const Icon = promiseIcons[promise.icon] || Leaf
+            return (
+              <li className="flex items-center gap-3" key={promise.title}>
+                <Icon className="size-[1.1rem] shrink-0 text-rose-deep" strokeWidth={1.5} />
+                <span>
+                  <span className="font-medium">{promise.title}.</span>{' '}
+                  <span className="text-taupe">{promise.text}</span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : null}
+
+      <Accordion className="mt-6 border-t border-line" defaultValue={['details']} type="multiple">
+        {product.description ? (
+          <AccordionItem value="details">
+            <AccordionTrigger>Details</AccordionTrigger>
+            <AccordionContent>
+              <RichText
+                className="prose-p:text-[0.9375rem] prose-p:leading-relaxed"
+                data={product.description}
+                enableGutter={false}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
+        <AccordionItem value="shipping">
+          <AccordionTrigger>Shipping and returns</AccordionTrigger>
+          <AccordionContent>
+            <ul className="flex flex-col gap-2 text-[0.9375rem] text-taupe">
+              {brand.promises.map((promise) => (
+                <li key={promise.title}>
+                  <span className="text-cocoa">{promise.title}.</span> {promise.text}
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   )
 }

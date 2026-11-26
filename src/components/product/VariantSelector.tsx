@@ -1,12 +1,12 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
 import type { Product } from '@/payload-types'
 
 import { createUrl } from '@/utilities/createUrl'
 import clsx from 'clsx'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import React from 'react'
+import { Loader2 } from 'lucide-react'
+import React, { useState, useTransition } from 'react'
 
 export function VariantSelector({ product }: { product: Product }) {
   const router = useRouter()
@@ -14,6 +14,8 @@ export function VariantSelector({ product }: { product: Product }) {
   const searchParams = useSearchParams()
   const variants = product.variants?.docs
   const variantTypes = product.variantTypes
+  const [isPending, startTransition] = useTransition()
+  const [pendingOption, setPendingOption] = useState<string | null>(null)
   const hasVariants = Boolean(product.enableVariants && variants?.length && variantTypes?.length)
 
   if (!hasVariants) {
@@ -32,9 +34,24 @@ export function VariantSelector({ product }: { product: Product }) {
     }
 
     return (
-      <dl className="" key={type.id}>
-        <dt className="mb-4 text-sm">{type.label}</dt>
-        <dd className="flex flex-wrap gap-3">
+      <dl key={type.id}>
+        <dt className="mb-3 text-sm">
+          <span className="font-medium text-cocoa">{type.label}</span>
+          {(() => {
+            const selected = options.find(
+              (option) =>
+                option &&
+                typeof option === 'object' &&
+                searchParams.get(type.name) === String(option.id),
+            )
+            return selected && typeof selected === 'object' ? (
+              <span className="text-taupe">: {selected.label}</span>
+            ) : (
+              <span className="text-taupe">: choose one</span>
+            )
+          })()}
+        </dt>
+        <dd className="flex flex-wrap gap-2">
           <React.Fragment>
             {options?.map((option) => {
               if (!option || typeof option !== 'object') {
@@ -95,23 +112,37 @@ export function VariantSelector({ product }: { product: Product }) {
                 searchParams.get(optionKeyLowerCase) === String(optionID)
 
               return (
-                <Button
-                  variant={'ghost'}
+                <button
                   aria-disabled={!isAvailableForSale}
-                  className={clsx('px-2', {
-                    'bg-primary/5 text-primary': isActive,
-                  })}
+                  aria-pressed={isActive}
+                  className={clsx(
+                    'h-11 min-w-[3.5rem] cursor-pointer rounded-full border px-5 text-sm transition-colors',
+                    isActive
+                      ? 'border-cocoa bg-cocoa text-ivory'
+                      : 'border-line bg-card text-cocoa hover:border-cocoa',
+                    !isAvailableForSale &&
+                      'cursor-not-allowed text-taupe/60 line-through decoration-taupe/50 hover:border-line',
+                  )}
                   disabled={!isAvailableForSale}
                   key={option.id}
                   onClick={() => {
-                    router.replace(`${optionUrl}`, {
-                      scroll: false,
+                    setPendingOption(String(optionID))
+                    startTransition(() => {
+                      router.replace(`${optionUrl}`, {
+                        scroll: false,
+                      })
                     })
                   }}
-                  title={`${option.label} ${!isAvailableForSale ? ' (Out of Stock)' : ''}`}
+                  title={`${option.label}${!isAvailableForSale ? ' (out of stock)' : ''}`}
+                  type="button"
                 >
-                  {option.label}
-                </Button>
+                  <span className="inline-flex items-center gap-2">
+                    {isPending && pendingOption === String(optionID) ? (
+                      <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                    ) : null}
+                    {option.label}
+                  </span>
+                </button>
               )
             })}
           </React.Fragment>

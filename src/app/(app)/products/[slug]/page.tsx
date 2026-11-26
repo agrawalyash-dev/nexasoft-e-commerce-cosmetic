@@ -1,7 +1,7 @@
-import type { Media, Product } from '@/payload-types'
+import type { Category, Media, Product } from '@/payload-types'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
-import { GridTileImage } from '@/components/Grid/tile'
+import { ProductRow } from '@/components/home/ProductRow'
 import { Gallery } from '@/components/product/Gallery'
 import { ProductDescription } from '@/components/product/ProductDescription'
 import configPromise from '@payload-config'
@@ -10,8 +10,7 @@ import { draftMode } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import React, { Suspense } from 'react'
-import { Button } from '@/components/ui/button'
-import { ChevronLeftIcon } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Metadata } from 'next'
 
 type Args = {
@@ -81,12 +80,12 @@ export default async function ProductPage({ params }: Args) {
       })
     : product.inventory! > 0
 
-  let price = product.priceInUSD
+  let price = product.priceInINR
 
   if (product.enableVariants && product?.variants?.docs?.length) {
     price = product?.variants?.docs?.reduce((acc, variant) => {
-      if (typeof variant === 'object' && variant?.priceInUSD && acc && variant?.priceInUSD > acc) {
-        return variant.priceInUSD
+      if (typeof variant === 'object' && variant?.priceInINR && acc && variant?.priceInINR > acc) {
+        return variant.priceInINR
       }
       return acc
     }, price)
@@ -101,13 +100,16 @@ export default async function ProductPage({ params }: Args) {
     offers: {
       '@type': 'AggregateOffer',
       availability: hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      price: price,
-      priceCurrency: 'usd',
+      price: typeof price === 'number' ? price / 100 : undefined,
+      priceCurrency: 'INR',
     },
   }
 
-  const relatedProducts =
-    product.relatedProducts?.filter((relatedProduct) => typeof relatedProduct === 'object') ?? []
+  const category = product.categories?.find(
+    (item): item is Category => typeof item === 'object' && item !== null,
+  )
+
+  const related = await getRelatedProducts(product, category)
 
   return (
     <React.Fragment>
@@ -117,69 +119,105 @@ export default async function ProductPage({ params }: Args) {
         }}
         type="application/ld+json"
       />
-      <div className="container pt-8 pb-8">
-        <Button asChild variant="ghost" className="mb-4">
-          <Link href="/shop">
-            <ChevronLeftIcon />
-            All products
-          </Link>
-        </Button>
-        <div className="flex flex-col gap-12 rounded-lg border p-8 md:py-12 lg:flex-row lg:gap-8 bg-primary-foreground">
-          <div className="h-full w-full basis-full lg:basis-1/2">
-            <Suspense
-              fallback={
-                <div className="relative aspect-square h-full max-h-[550px] w-full overflow-hidden" />
-              }
-            >
-              {Boolean(gallery?.length) && <Gallery gallery={gallery} />}
+      <div className="container pb-16 pt-6 md:pt-8">
+        <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
+          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-taupe">
+            <li>
+              <Link className="hover:text-cocoa" href="/shop">
+                Shop
+              </Link>
+            </li>
+            {category ? (
+              <>
+                <li aria-hidden="true">
+                  <ChevronRight className="size-3.5" strokeWidth={1.5} />
+                </li>
+                <li>
+                  <Link className="hover:text-cocoa" href={`/shop?category=${category.slug}`}>
+                    {category.title}
+                  </Link>
+                </li>
+              </>
+            ) : null}
+            <li aria-hidden="true">
+              <ChevronRight className="size-3.5" strokeWidth={1.5} />
+            </li>
+            <li aria-current="page" className="text-cocoa">
+              {product.title}
+            </li>
+          </ol>
+        </nav>
+
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
+          <div className="lg:col-span-7">
+            <Suspense fallback={<div className="aspect-[4/5] w-full rounded-[3px] bg-petal" />}>
+              {Boolean(gallery?.length) && <Gallery gallery={gallery} title={product.title} />}
             </Suspense>
           </div>
 
-          <div className="basis-full lg:basis-1/2">
-            <ProductDescription product={product} />
+          <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-32">
+              <ProductDescription product={product} />
+            </div>
           </div>
         </div>
       </div>
 
       {product.layout?.length ? <RenderBlocks blocks={product.layout} /> : <></>}
 
-      {relatedProducts.length ? (
-        <div className="container">
-          <RelatedProducts products={relatedProducts as Product[]} />
-        </div>
-      ) : (
-        <></>
-      )}
+      <ProductRow
+        id="related"
+        link={
+          category
+            ? {
+                href: `/shop?category=${category.slug}`,
+                label: `More ${category.title.toLowerCase()}`,
+              }
+            : undefined
+        }
+        products={related}
+        title="You may also like"
+      />
     </React.Fragment>
   )
 }
 
-function RelatedProducts({ products }: { products: Product[] }) {
-  if (!products.length) return null
+async function getRelatedProducts(product: Product, category?: Category) {
+  const chosen =
+    product.relatedProducts?.filter(
+      (item): item is Product => typeof item === 'object' && item !== null,
+    ) ?? []
 
-  return (
-    <div className="py-8">
-      <h2 className="mb-4 text-2xl font-bold">Related Products</h2>
-      <ul className="flex w-full gap-4 overflow-x-auto pt-1">
-        {products.map((product) => (
-          <li
-            className="aspect-square w-full flex-none min-[475px]:w-1/2 sm:w-1/3 md:w-1/4 lg:w-1/5"
-            key={product.id}
-          >
-            <Link className="relative h-full w-full" href={`/products/${product.slug}`}>
-              <GridTileImage
-                label={{
-                  amount: product.priceInUSD!,
-                  title: product.title,
-                }}
-                media={product.meta?.image as Media}
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+  if (chosen.length >= 4) return chosen.slice(0, 4)
+
+  const payload = await getPayload({ config: configPromise })
+  const result = await payload.find({
+    collection: 'products',
+    depth: 1,
+    draft: false,
+    limit: 4 - chosen.length,
+    overrideAccess: false,
+    select: {
+      title: true,
+      slug: true,
+      gallery: true,
+      categories: true,
+      priceInINR: true,
+      enableVariants: true,
+      variants: true,
+      variantTypes: true,
+      inventory: true,
+    },
+    where: {
+      and: [
+        { _status: { equals: 'published' } },
+        { id: { not_in: [product.id, ...chosen.map((item) => item.id)] } },
+        ...(category ? [{ categories: { contains: category.id } }] : []),
+      ],
+    },
+  })
+
+  return [...chosen, ...result.docs]
 }
 
 const queryProductBySlug = async ({ slug }: { slug: string }) => {
@@ -207,7 +245,7 @@ const queryProductBySlug = async ({ slug }: { slug: string }) => {
     populate: {
       variants: {
         title: true,
-        priceInUSD: true,
+        priceInINR: true,
         inventory: true,
         options: true,
       },

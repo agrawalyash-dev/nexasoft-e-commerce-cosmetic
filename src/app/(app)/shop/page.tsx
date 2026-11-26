@@ -1,13 +1,22 @@
-import { Grid } from '@/components/Grid'
+import type { Where } from 'payload'
+
+import { ShopResults } from '@/components/layout/search/ShopTransition'
+import { ShopToolbar } from '@/components/layout/search/ShopToolbar'
 import { ProductGridItem } from '@/components/ProductGridItem'
+import { Button } from '@/components/ui/button'
+import { createUrl } from '@/utilities/createUrl'
 import configPromise from '@payload-config'
+import { ChevronLeft, ChevronRight, SearchX, X } from 'lucide-react'
+import Link from 'next/link'
 import { getPayload } from 'payload'
-import React from 'react'
+import React, { Suspense } from 'react'
 
 export const metadata = {
-  description: 'Search for products in the store.',
+  description: 'Browse skincare, makeup, and body and hair care.',
   title: 'Shop',
 }
+
+const PER_PAGE = 24
 
 type SearchParams = { [key: string]: string | string[] | undefined }
 
@@ -15,88 +24,161 @@ type Props = {
   searchParams: Promise<SearchParams>
 }
 
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
+
 export default async function ShopPage({ searchParams }: Props) {
-  const { q: searchValue, sort, category } = await searchParams
+  const params = await searchParams
+  const searchValue = first(params.q)?.trim()
+  const sort = first(params.sort)
+  const categoryParam = first(params.category)
+  const page = Math.max(1, Number(first(params.page)) || 1)
+
   const payload = await getPayload({ config: configPromise })
+
+  const categories = await payload.find({
+    collection: 'categories',
+    depth: 0,
+    limit: 50,
+    pagination: false,
+    select: { slug: true, title: true },
+    sort: 'title',
+  })
+
+  // Accept both ?category=skincare and the older ?category=<id>
+  const activeCategory = categoryParam
+    ? categories.docs.find(
+        (category) => category.slug === categoryParam || String(category.id) === categoryParam,
+      )
+    : undefined
+
+  const conditions: Where[] = [{ _status: { equals: 'published' } }]
+
+  if (searchValue) {
+    conditions.push({
+      // Product descriptions are rich text (JSON), so search the title and SEO description
+      or: [{ title: { like: searchValue } }, { 'meta.description': { like: searchValue } }],
+    })
+  }
+
+  if (activeCategory) {
+    conditions.push({ categories: { contains: activeCategory.id } })
+  }
 
   const products = await payload.find({
     collection: 'products',
+    depth: 1,
     draft: false,
+    limit: PER_PAGE,
     overrideAccess: false,
+    page,
     select: {
       title: true,
       slug: true,
       gallery: true,
       categories: true,
-      priceInUSD: true,
+      priceInINR: true,
+      enableVariants: true,
+      variants: true,
+      variantTypes: true,
+      inventory: true,
     },
-    ...(sort ? { sort } : { sort: 'title' }),
-    ...(searchValue || category
-      ? {
-          where: {
-            and: [
-              {
-                _status: {
-                  equals: 'published',
-                },
-              },
-              ...(searchValue
-                ? [
-                    {
-                      or: [
-                        {
-                          title: {
-                            like: searchValue,
-                          },
-                        },
-                        {
-                          description: {
-                            like: searchValue,
-                          },
-                        },
-                      ],
-                    },
-                  ]
-                : []),
-              ...(category
-                ? [
-                    {
-                      categories: {
-                        contains: category,
-                      },
-                    },
-                  ]
-                : []),
-            ],
-          },
-        }
-      : {}),
+    sort: sort || 'title',
+    where: { and: conditions },
   })
 
-  const resultsText = products.docs.length > 1 ? 'results' : 'result'
+  const heading = searchValue
+    ? `Results for “${searchValue}”`
+    : activeCategory
+      ? activeCategory.title
+      : 'Shop all'
+
+  const total = products.totalDocs
+
+  const pageHref = (target: number) => {
+    const next = new URLSearchParams()
+    for (const [key, value] of Object.entries(params)) {
+      const v = first(value)
+      if (v && key !== 'page') next.set(key, v)
+    }
+    if (target > 1) next.set('page', String(target))
+    return createUrl('/shop', next)
+  }
 
   return (
-    <div>
-      {searchValue ? (
-        <p className="mb-4">
-          {products.docs?.length === 0
-            ? 'There are no products that match '
-            : `Showing ${products.docs.length} ${resultsText} for `}
-          <span className="font-bold">&quot;{searchValue}&quot;</span>
-        </p>
-      ) : null}
+    <>
+      <div className="mb-8 flex flex-col gap-3 md:mb-10">
+        <h1 className="font-display text-title text-cocoa">{heading}</h1>
+        <div className="flex items-center gap-4 text-taupe">
+          <p className="tabular">
+            {total} {total === 1 ? 'product' : 'products'}
+          </p>
+          {searchValue ? (
+            <Link
+              className="inline-flex items-center gap-1 text-sm text-cocoa underline decoration-cocoa/30 underline-offset-4 hover:decoration-cocoa"
+              href={activeCategory ? `/shop?category=${activeCategory.slug}` : '/shop'}
+            >
+              <X className="size-3.5" strokeWidth={1.75} />
+              Clear search
+            </Link>
+          ) : null}
+        </div>
+      </div>
 
-      {!searchValue && products.docs?.length === 0 && (
-        <p className="mb-4">No products found. Please try different filters.</p>
-      )}
+      <Suspense fallback={<div className="h-[4.5rem] border-y border-line" />}>
+        <ShopToolbar activeSlug={activeCategory?.slug || undefined} categories={categories.docs} />
+      </Suspense>
 
-      {products?.docs.length > 0 ? (
-        <Grid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products.docs.map((product) => {
-            return <ProductGridItem key={product.id} product={product} />
-          })}
-        </Grid>
-      ) : null}
-    </div>
+      <ShopResults>
+        {products.docs.length > 0 ? (
+          <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-12 md:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
+            {products.docs.map((product, i) => (
+              <li key={product.id}>
+                <ProductGridItem priority={i < 4} product={product} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="flex flex-col items-center py-24 text-center">
+            <div className="flex size-16 items-center justify-center rounded-full bg-petal">
+              <SearchX className="size-7 text-rose-deep" strokeWidth={1.25} />
+            </div>
+            <p className="mt-5 font-display text-2xl">Nothing matches that</p>
+            <p className="mt-2 max-w-sm text-taupe">
+              Check the spelling, try a broader word like “serum” or “lip”, or browse everything.
+            </p>
+            <Button asChild className="mt-6" variant="outline">
+              <Link href="/shop">See all products</Link>
+            </Button>
+          </div>
+        )}
+
+        {products.totalPages > 1 ? (
+          <nav
+            aria-label="Pages"
+            className="mt-16 flex items-center justify-center gap-3 border-t border-line pt-8"
+          >
+            {products.hasPrevPage ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={pageHref(page - 1)}>
+                  <ChevronLeft strokeWidth={1.5} />
+                  Previous
+                </Link>
+              </Button>
+            ) : null}
+            <p className="tabular px-3 text-sm text-taupe">
+              Page {products.page} of {products.totalPages}
+            </p>
+            {products.hasNextPage ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={pageHref(page + 1)}>
+                  Next
+                  <ChevronRight strokeWidth={1.5} />
+                </Link>
+              </Button>
+            ) : null}
+          </nav>
+        ) : null}
+      </ShopResults>
+    </>
   )
 }

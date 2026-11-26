@@ -2,10 +2,12 @@ import { AuthProvider } from '@/providers/Auth'
 import { EcommerceProvider } from '@payloadcms/plugin-ecommerce/client/react'
 import { stripeAdapterClient } from '@payloadcms/plugin-ecommerce/payments/stripe'
 import React from 'react'
+import { currenciesConfig } from '@/lib/currency'
 
 import { HeaderThemeProvider } from './HeaderTheme'
 import { ThemeProvider } from './Theme'
 import { SonnerProvider } from '@/providers/Sonner'
+import { CartDrawerProvider } from './CartDrawer'
 
 export const Providers: React.FC<{
   children: React.ReactNode
@@ -16,6 +18,7 @@ export const Providers: React.FC<{
         <HeaderThemeProvider>
           <SonnerProvider />
           <EcommerceProvider
+            currenciesConfig={currenciesConfig}
             enableVariants={true}
             api={{
               cartsFetchQuery: {
@@ -40,7 +43,7 @@ export const Providers: React.FC<{
               }),
             ]}
           >
-            {children}
+            <CartDrawerProvider>{children}</CartDrawerProvider>
           </EcommerceProvider>
         </HeaderThemeProvider>
       </AuthProvider>

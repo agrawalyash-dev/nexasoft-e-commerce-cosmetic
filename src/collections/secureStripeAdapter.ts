@@ -280,7 +280,11 @@ const waitForCanonicalOrder = async ({
         transactionID,
       })
     }
-    if (isRecord(transaction) && transaction.status !== 'pending' && transaction.status !== 'processing') {
+    if (
+      isRecord(transaction) &&
+      transaction.status !== 'pending' &&
+      transaction.status !== 'processing'
+    ) {
       throw new Error('Transaction is not available for settlement.')
     }
     if (Date.now() >= deadline) {

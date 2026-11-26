@@ -62,11 +62,7 @@ const canAssignCartCustomer: FieldAccess = ({ data, req }) => {
   return String(getCustomerID(requestedCustomer)) === String(req.user.id)
 }
 
-const enforceCartCustomerOwnership: CollectionBeforeChangeHook = ({
-  data,
-  operation,
-  req,
-}) => {
+const enforceCartCustomerOwnership: CollectionBeforeChangeHook = ({ data, operation, req }) => {
   if (operation !== 'create' && operation !== 'update') return data
 
   const assignedCustomer = data.customer as CartCustomerValue
@@ -93,10 +89,7 @@ const guestCartSecretAccess = ({ req }: Parameters<Access>[0]): boolean | Where 
 
   if (!allowGuestCarts || !secret || typeof secret !== 'string') return false
 
-  const constraints: Where[] = [
-    { secret: { equals: secret } },
-    { customer: { exists: false } },
-  ]
+  const constraints: Where[] = [{ secret: { equals: secret } }, { customer: { exists: false } }]
 
   return { and: constraints }
 }
@@ -505,10 +498,7 @@ export const plugins: Plugin[] = [
         }),
         hooks: {
           ...defaultCollection.hooks,
-          afterRead: [
-            revalidateCartItemsOnPayment,
-            ...(defaultCollection.hooks?.afterRead ?? []),
-          ],
+          afterRead: [revalidateCartItemsOnPayment, ...(defaultCollection.hooks?.afterRead ?? [])],
           beforeChange: [
             enforceCartCustomerOwnership,
             validateCartItemsOnWrite,

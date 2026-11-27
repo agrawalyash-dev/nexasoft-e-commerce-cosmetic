@@ -603,6 +603,14 @@ export interface Category {
   id: number;
   title: string;
   /**
+   * Shown on the home page "Shop by category" cards and at the top of the category page in the shop. A square or 4:5 portrait photo works best (at least 800px wide).
+   */
+  image?: (number | null) | Media;
+  /**
+   * Optional one-line intro shown under the category name in the shop.
+   */
+  description?: string | null;
+  /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
   generateSlug?: boolean | null;
@@ -1359,6 +1367,8 @@ export interface FormBlockSelect<T extends boolean = true> {
  */
 export interface CategoriesSelect<T extends boolean = true> {
   title?: T;
+  image?: T;
+  description?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;

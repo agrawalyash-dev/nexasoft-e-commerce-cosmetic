@@ -2,6 +2,7 @@ import type { Where } from 'payload'
 
 import { ShopResults } from '@/components/layout/search/ShopTransition'
 import { ShopToolbar } from '@/components/layout/search/ShopToolbar'
+import { Media } from '@/components/Media'
 import { ProductGridItem } from '@/components/ProductGridItem'
 import { Button } from '@/components/ui/button'
 import { createUrl } from '@/utilities/createUrl'
@@ -37,10 +38,11 @@ export default async function ShopPage({ searchParams }: Props) {
 
   const categories = await payload.find({
     collection: 'categories',
-    depth: 0,
+    // depth 1 populates the category image (an upload relationship to media)
+    depth: 1,
     limit: 50,
     pagination: false,
-    select: { slug: true, title: true },
+    select: { slug: true, title: true, image: true, description: true },
     sort: 'title',
   })
 
@@ -94,6 +96,13 @@ export default async function ShopPage({ searchParams }: Props) {
 
   const total = products.totalDocs
 
+  // Only show the category banner on a plain category view, not on search results
+  const categoryImage =
+    !searchValue && activeCategory?.image && typeof activeCategory.image === 'object'
+      ? activeCategory.image
+      : undefined
+  const categoryDescription = !searchValue ? activeCategory?.description : undefined
+
   const pageHref = (target: number) => {
     const next = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) {
@@ -106,8 +115,23 @@ export default async function ShopPage({ searchParams }: Props) {
 
   return (
     <>
+      {categoryImage ? (
+        <div className="relative mb-8 aspect-[16/9] overflow-hidden rounded-xl bg-petal sm:aspect-[21/9] md:mb-10 lg:aspect-[3/1]">
+          <Media
+            fill
+            imgClassName="object-cover"
+            priority
+            resource={categoryImage}
+            size="(max-width: 1280px) 100vw, 1280px"
+          />
+        </div>
+      ) : null}
+
       <div className="mb-8 flex flex-col gap-3 md:mb-10">
         <h1 className="font-display text-title text-cocoa">{heading}</h1>
+        {categoryDescription ? (
+          <p className="max-w-2xl text-[0.9375rem] text-taupe">{categoryDescription}</p>
+        ) : null}
         <div className="flex items-center gap-4 text-taupe">
           <p className="tabular">
             {total} {total === 1 ? 'product' : 'products'}

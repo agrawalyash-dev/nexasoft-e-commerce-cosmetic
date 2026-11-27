@@ -58,10 +58,7 @@ export const hasVerifiedPurchase = async ({
       transactions: true,
     },
     where: {
-      and: [
-        { customer: { equals: customerID } },
-        { status: { in: ['completed', 'processing'] } },
-      ],
+      and: [{ customer: { equals: customerID } }, { status: { in: ['completed', 'processing'] } }],
     },
   })
 

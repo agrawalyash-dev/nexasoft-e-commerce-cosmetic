@@ -7,6 +7,8 @@ import { promiseIcons } from '@/components/product/promiseIcons'
 import { Price } from '@/components/Price'
 import { StockIndicator } from '@/components/product/StockIndicator'
 import { RichText } from '@/components/RichText'
+import { Stars } from '@/components/reviews/Stars'
+import type { RatingSummary } from '@/components/reviews/types'
 import {
   Accordion,
   AccordionContent,
@@ -18,7 +20,13 @@ import React, { Suspense } from 'react'
 
 import { VariantSelector } from './VariantSelector'
 
-export function ProductDescription({ product }: { product: Product }) {
+export function ProductDescription({
+  product,
+  rating,
+}: {
+  product: Product
+  rating?: RatingSummary
+}) {
   let amount = 0,
     lowestAmount = 0,
     highestAmount = 0
@@ -47,6 +55,30 @@ export function ProductDescription({ product }: { product: Product }) {
     <div className="flex flex-col">
       {category ? <p className="text-sm text-taupe">{category.title}</p> : null}
       <h1 className="mt-2 font-display text-title text-cocoa">{product.title}</h1>
+
+      {rating ? (
+        <a
+          className="mt-3 inline-flex w-fit items-center gap-2 text-sm text-taupe hover:text-cocoa"
+          href="#reviews"
+        >
+          {rating.totalApprovedReviews > 0 ? (
+            <>
+              <Stars rating={rating.averageRating} />
+              <span className="font-medium text-cocoa tabular">
+                {rating.averageRating.toFixed(1)}
+              </span>
+              <span className="underline decoration-cocoa/30 underline-offset-4">
+                {rating.totalApprovedReviews}{' '}
+                {rating.totalApprovedReviews === 1 ? 'review' : 'reviews'}
+              </span>
+            </>
+          ) : (
+            <span className="underline decoration-cocoa/30 underline-offset-4">
+              Be the first to review
+            </span>
+          )}
+        </a>
+      ) : null}
 
       <div className="mt-4 text-xl">
         {hasVariants ? (

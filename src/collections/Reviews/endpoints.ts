@@ -101,10 +101,7 @@ export const submitReview: Endpoint = {
       pagination: false,
       req,
       where: {
-        and: [
-          { customer: { equals: req.user.id } },
-          { product: { equals: productID } },
-        ],
+        and: [{ customer: { equals: req.user.id } }, { product: { equals: productID } }],
       },
     })
 
@@ -159,10 +156,7 @@ export const listProductReviews: Endpoint = {
     if (!isAdminRequest(req)) {
       const visibility: Where = req.user?.id
         ? {
-            or: [
-              { status: { equals: 'approved' } },
-              { customer: { equals: req.user.id } },
-            ],
+            or: [{ status: { equals: 'approved' } }, { customer: { equals: req.user.id } }],
           }
         : { status: { equals: 'approved' } }
 
@@ -201,10 +195,7 @@ const summaryHandler: Endpoint['handler'] = async (req) => {
     req,
     select: { rating: true },
     where: {
-      and: [
-        { product: { equals: productID } },
-        { status: { equals: 'approved' } },
-      ],
+      and: [{ product: { equals: productID } }, { status: { equals: 'approved' } }],
     },
   })
 
@@ -223,9 +214,7 @@ const summaryHandler: Endpoint['handler'] = async (req) => {
 
   return Response.json({
     averageRating:
-      totalApprovedReviews === 0
-        ? 0
-        : Math.round((totalRating / totalApprovedReviews) * 100) / 100,
+      totalApprovedReviews === 0 ? 0 : Math.round((totalRating / totalApprovedReviews) * 100) / 100,
     distribution,
     product: productID,
     totalApprovedReviews,

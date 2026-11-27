@@ -1,10 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
-import {
-  listProductReviews,
-  ratingSummary,
-} from '@/collections/Reviews/endpoints'
+import { listProductReviews, ratingSummary } from '@/collections/Reviews/endpoints'
 import {
   assertValidRating,
   getRelationshipID,
@@ -12,6 +9,7 @@ import {
   sameID,
 } from '@/collections/Reviews/shared'
 import { hasVerifiedPurchase } from '@/collections/Reviews/verifiedPurchases'
+import { Reviews } from '@/collections/Reviews'
 
 type FindArgs = {
   collection: string
@@ -290,5 +288,41 @@ describe('review endpoints', () => {
 
     const body = await response.json()
     expect(body.docs.map((review: { id: number }) => review.id)).toEqual([4, 3, 1])
+  })
+})
+
+describe('review moderation on edit', () => {
+  const normalizeReview = Reviews.hooks!.beforeValidate![0]!
+  const customer = { id: 7, roles: ['customer'] } as PayloadRequest['user']
+  const admin = { id: 1, roles: ['admin'] } as PayloadRequest['user']
+
+  const runUpdate = (
+    user: PayloadRequest['user'],
+    originalStatus: string,
+    data: Record<string, unknown>,
+  ) => {
+    const original = { id: 3, product: 10, customer: 7, rating: 2, status: originalStatus }
+    const req = makeReq({ reviews: [original], orders: [] }, user)
+    return normalizeReview({
+      data,
+      operation: 'update',
+      originalDoc: original,
+      req,
+    } as unknown as Parameters<typeof normalizeReview>[0])
+  }
+
+  it('sends a customer-edited rejected review back for approval', async () => {
+    const data = await runUpdate(customer, 'rejected', { rating: 4 })
+    expect(data?.status).toBe('pending')
+  })
+
+  it('re-checks an approved review after the customer edits it', async () => {
+    const data = await runUpdate(customer, 'approved', { rating: 5, status: 'approved' })
+    expect(data?.status).toBe('pending')
+  })
+
+  it('lets admins set the status directly', async () => {
+    const data = await runUpdate(admin, 'pending', { status: 'approved' })
+    expect(data?.status).toBe('approved')
   })
 })

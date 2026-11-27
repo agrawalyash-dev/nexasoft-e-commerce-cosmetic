@@ -50,11 +50,7 @@ export const assertValidRating = (value: unknown): number => {
   return value
 }
 
-export const normalizeText = (
-  value: unknown,
-  maxLength: number,
-  label: string,
-): string => {
+export const normalizeText = (value: unknown, maxLength: number, label: string): string => {
   if (value === undefined || value === null || value === '') return ''
 
   if (typeof value !== 'string') {

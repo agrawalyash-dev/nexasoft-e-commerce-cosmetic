@@ -4,6 +4,8 @@ import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { ProductRow } from '@/components/home/ProductRow'
 import { Gallery } from '@/components/product/Gallery'
 import { ProductDescription } from '@/components/product/ProductDescription'
+import { getApprovedReviews, getRatingSummary } from '@/components/reviews/data'
+import { ProductReviews } from '@/components/reviews/ProductReviews'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { draftMode } from 'next/headers'
@@ -109,13 +111,29 @@ export default async function ProductPage({ params }: Args) {
     (item): item is Category => typeof item === 'object' && item !== null,
   )
 
-  const related = await getRelatedProducts(product, category)
+  const [related, ratingSummary, firstReviews] = await Promise.all([
+    getRelatedProducts(product, category),
+    getRatingSummary(product.id),
+    getApprovedReviews(product.id),
+  ])
+
+  // Star rating in Google results; only valid when there is at least one review
+  const aggregateRating =
+    ratingSummary.totalApprovedReviews > 0
+      ? {
+          '@type': 'AggregateRating',
+          ratingValue: ratingSummary.averageRating,
+          reviewCount: ratingSummary.totalApprovedReviews,
+          bestRating: 5,
+          worstRating: 1,
+        }
+      : undefined
 
   return (
     <React.Fragment>
       <script
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productJsonLd),
+          __html: JSON.stringify({ ...productJsonLd, aggregateRating }),
         }}
         type="application/ld+json"
       />
@@ -157,11 +175,13 @@ export default async function ProductPage({ params }: Args) {
 
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-32">
-              <ProductDescription product={product} />
+              <ProductDescription product={product} rating={ratingSummary} />
             </div>
           </div>
         </div>
       </div>
+
+      <ProductReviews firstPage={firstReviews} productID={product.id} summary={ratingSummary} />
 
       {product.layout?.length ? <RenderBlocks blocks={product.layout} /> : <></>}
 

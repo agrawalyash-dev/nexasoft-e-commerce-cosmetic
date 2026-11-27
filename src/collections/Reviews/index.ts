@@ -89,7 +89,9 @@ const normalizeReview: CollectionBeforeValidateHook = async ({
 
     if (!isAdmin) {
       data.product = getRelationshipID(original?.product) ?? data.product
-      data.status = originalStatus(original?.status)
+      // Any customer edit goes back into the moderation queue: a rejected review can be
+      // fixed and resubmitted, and an approved one can't be rewritten without a re-check.
+      data.status = 'pending'
     } else if (data.status === undefined) {
       data.status = originalStatus(original?.status)
     }
@@ -131,7 +133,10 @@ const normalizeReview: CollectionBeforeValidateHook = async ({
     })
 
     if (duplicate.docs.length > 0) {
-      throw new APIError('You have already reviewed this product. Update your existing review.', 409)
+      throw new APIError(
+        'You have already reviewed this product. Update your existing review.',
+        409,
+      )
     }
   }
 
@@ -152,12 +157,7 @@ export const Reviews: CollectionConfig = {
     group: 'Ecommerce',
     useAsTitle: 'title',
   },
-  endpoints: [
-    submitReview,
-    listProductReviews,
-    ratingSummary,
-    ratingSummaryByProduct,
-  ],
+  endpoints: [submitReview, listProductReviews, ratingSummary, ratingSummaryByProduct],
   fields: [
     {
       name: 'product',

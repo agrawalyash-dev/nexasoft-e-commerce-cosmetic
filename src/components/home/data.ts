@@ -44,7 +44,8 @@ export async function getHomeData() {
       }),
       payload.find({
         collection: 'categories',
-        depth: 0,
+        // depth 1 populates the category image (an upload relationship to media)
+        depth: 1,
         limit: 6,
         pagination: false,
         sort: 'title',

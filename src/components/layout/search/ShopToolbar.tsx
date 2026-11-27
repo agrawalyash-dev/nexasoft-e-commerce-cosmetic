@@ -1,6 +1,8 @@
 'use client'
 
-import type { Category } from '@/payload-types'
+import type { Category, Media as MediaType } from '@/payload-types'
+
+import { Media } from '@/components/Media'
 
 import { sorting } from '@/lib/constants'
 import { cn } from '@/utilities/cn'
@@ -13,7 +15,7 @@ import React, { useState } from 'react'
 import { useShopTransition } from './ShopTransition'
 
 type Props = {
-  categories: Pick<Category, 'id' | 'slug' | 'title'>[]
+  categories: Pick<Category, 'id' | 'slug' | 'title' | 'image'>[]
   activeSlug?: string
 }
 
@@ -50,11 +52,19 @@ export function ShopToolbar({ categories, activeSlug }: Props) {
     navigate(createUrl(pathname, params))
   }
 
-  const items = [{ key: 'all', slug: undefined as string | undefined, title: 'All' }].concat(
+  type PillItem = {
+    key: string
+    slug?: string
+    title: string
+    image?: MediaType
+  }
+
+  const items = ([{ key: 'all', title: 'All' }] as PillItem[]).concat(
     categories.map((category) => ({
       key: String(category.id),
       slug: category.slug || undefined,
       title: category.title,
+      image: category.image && typeof category.image === 'object' ? category.image : undefined,
     })),
   )
 
@@ -74,6 +84,7 @@ export function ShopToolbar({ categories, activeSlug }: Props) {
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     pill,
+                    item.image && !loading && 'pl-1.5',
                     active
                       ? 'border-cocoa bg-cocoa text-ivory'
                       : 'border-line bg-card text-cocoa hover:border-cocoa',
@@ -82,7 +93,13 @@ export function ShopToolbar({ categories, activeSlug }: Props) {
                   onClick={(event) => go(event, hrefFor(item.slug), item.key)}
                   scroll={false}
                 >
-                  {loading ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                  {loading ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : item.image ? (
+                    <span className="relative size-7 shrink-0 overflow-hidden rounded-full bg-petal">
+                      <Media fill imgClassName="object-cover" resource={item.image} size="56px" />
+                    </span>
+                  ) : null}
                   {item.title}
                 </Link>
               </li>

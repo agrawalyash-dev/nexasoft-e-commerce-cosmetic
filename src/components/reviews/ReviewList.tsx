@@ -60,7 +60,7 @@ export function ReviewList({ productID, initial }: Props) {
               <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-taupe">
                 <span className="font-medium text-cocoa">{review.authorName}</span>
                 {review.verifiedPurchase ? (
-                  <span className="inline-flex items-center gap-1 text-[#5d7a4e]">
+                  <span className="inline-flex items-center gap-1 text-leaf">
                     <BadgeCheck className="size-4" strokeWidth={1.75} />
                     Verified purchase
                   </span>

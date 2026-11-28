@@ -32,35 +32,43 @@
   --breakpoint-xl: 80rem;
   --breakpoint-2xl: 90rem;
 
-  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', 'Times New Roman', ui-serif, Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /*
- * Saanjh palette
- * ivory   #FAF6F1  page background
- * petal   #F2E7E2  image wells, quiet surfaces
- * rose    #B5727A  accent: focus, active states, small highlights
- * cocoa   #2B201C  text, primary buttons, footer
- * taupe   #75655D  secondary text
- * line    #E6D9D0  borders and rules
+ * Palette: white, plum and blush
+ * ivory   #FFFFFF  page background, text on dark
+ * sand    #FBF1F3  blush surfaces, image wells
+ * petal   #F7E4E9  stronger blush
+ * cocoa   #4B1B3F  plum: headings, primary buttons, footer
+ * gold    #B83E63  rose accent for small text (eyebrows, links): readable on white
+ * rose    #D0567B  rose for stars, badges, chips
+ * leaf    #2E7D4F  savings ("20% off")
+ * taupe   #7A6470  secondary text
+ * line    #F0E1E6  borders and rules
+ * (Token names are kept from the old palette so every component updates at once.)
  */
 :root {
-  --ivory: #faf6f1;
-  --petal: #f2e7e2;
-  --petal-deep: #ead8d1;
-  --rose: #b5727a;
-  --rose-deep: #96565f;
-  --cocoa: #2b201c;
-  --taupe: #75655d;
-  --line: #e6d9d0;
-
+  --ivory: #fbf8f1;
+  --sand: #f3ecdf;
+  --petal: #ece3d0;
+  --petal-deep: #e2d5bb;
+  --gold: #86662a;
+  --gold-deep: #2f4b2c;
+  --rose: #c49a45;
+  --rose-deep: #86662a;
+  --rose-light: #e3c27a;
+  --leaf: #3b6a38;
+  --cocoa: #161a12;
+  --taupe: #6b675b;
+  --line: #e6ddcc;
   --background: var(--ivory);
-  --foreground: var(--cocoa);
-  --card: #fffdfb;
+  --foreground: #1c1f18;
+  --card: #fffdf8;
   --card-foreground: var(--cocoa);
-  --popover: #fffdfb;
+  --popover: #ffffff;
   --popover-foreground: var(--cocoa);
   --primary: var(--cocoa);
   --primary-foreground: var(--ivory);
@@ -73,7 +81,7 @@
   --destructive: #a63d32;
   --destructive-foreground: #a63d32;
   --border: var(--line);
-  --input: #dccbc0;
+  --input: #dcd2be;
   --ring: var(--rose);
   --radius: 0.5rem;
   --success: #d9e6d6;
@@ -106,6 +114,11 @@
   --color-error: var(--error);
 
   --color-ivory: var(--ivory);
+  --color-sand: var(--sand);
+  --color-gold: var(--gold);
+  --color-gold-deep: var(--gold-deep);
+  --color-rose-light: var(--rose-light);
+  --color-leaf: var(--leaf);
   --color-petal: var(--petal);
   --color-petal-deep: var(--petal-deep);
   --color-rose: var(--rose);
@@ -162,6 +175,18 @@
   }
 }
 
+@layer components {
+  /* Small tracked label above headings. In the components layer so text-* utilities can recolour it. */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+}
+
 @layer utilities {
   .container {
     width: 100%;
@@ -201,32 +226,54 @@
     }
   }
 
-  /* Headings and product names */
+  /* Editorial serif for headings, prices stay in the sans */
   .font-display {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
 
   .text-display {
-    font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.5rem);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
-    font-weight: 700;
+    font-family: var(--font-serif);
+    font-size: clamp(2.75rem, 1.6rem + 4.6vw, 5.75rem);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    font-weight: 400;
   }
 
   .text-title {
-    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.625rem);
-    line-height: 1.12;
-    letter-spacing: -0.03em;
-    font-weight: 700;
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 1.45rem + 1.9vw, 3.25rem);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    font-weight: 400;
   }
 
   .text-subtitle {
-    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 1.3rem + 0.7vw, 1.875rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    font-weight: 400;
+  }
+
+  /* Gentle lift used by cards */
+  .shadow-soft {
+    box-shadow:
+      0 1px 2px rgb(75 27 63 / 0.04),
+      0 14px 34px -14px rgb(75 27 63 / 0.2);
+  }
+
+  @keyframes marquee-x {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .animate-marquee {
+    animation: marquee-x 40s linear infinite;
   }
 
   .tabular {
@@ -255,8 +302,9 @@
 }
 
 .prose :where(h1, h2, h3, h4) {
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 html {

@@ -4,6 +4,8 @@ import { MediaBlock } from '@/blocks/MediaBlock/config'
 import { slugField } from 'payload'
 import { generatePreviewPath } from '@/utilities/generatePreviewPath'
 import { CollectionOverride } from '@payloadcms/plugin-ecommerce/types'
+import { amountField } from '@payloadcms/plugin-ecommerce'
+import { currenciesConfig, INR } from '@/lib/currency'
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -50,6 +52,8 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
     enableVariants: true,
     gallery: true,
     priceInINR: true,
+    compareAtPriceInINR: true,
+    badge: true,
     inventory: true,
     meta: true,
   },
@@ -145,6 +149,33 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
         {
           fields: [
             ...defaultCollection.fields,
+            amountField({
+              currenciesConfig,
+              currency: INR,
+              overrides: {
+                name: 'compareAtPriceInINR',
+                label: 'MRP (before discount)',
+                admin: {
+                  description:
+                    'Optional. When this is higher than the price, the store shows it struck through with the "% off" saving.',
+                },
+              },
+            }),
+            {
+              name: 'badge',
+              type: 'select',
+              label: 'Badge',
+              admin: {
+                description: 'Optional label on the product photo in listings.',
+              },
+              options: [
+                { label: 'Bestseller', value: 'bestseller' },
+                { label: 'New', value: 'new' },
+                { label: 'Trending', value: 'trending' },
+                { label: 'Limited edition', value: 'limited' },
+                { label: 'Award winner', value: 'award' },
+              ],
+            },
             {
               name: 'relatedProducts',
               type: 'relationship',

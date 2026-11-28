@@ -13,7 +13,17 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { useAuth } from '@/providers/Auth'
-import { LogOut, Mail, MapPin, MenuIcon, Package, PackageSearch, UserRound } from 'lucide-react'
+import {
+  Heart,
+  LayoutGrid,
+  LogOut,
+  Mail,
+  MapPin,
+  MenuIcon,
+  Package,
+  PackageSearch,
+  UserRound,
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
@@ -54,7 +64,7 @@ export function MobileMenu({ menu }: Props) {
 
       <SheetContent className="gap-0 px-6 pt-6" side="left">
         <SheetTitle className="mb-8">
-          <Wordmark className="text-base" />
+          <Wordmark className="text-base" gradientId="logo-menu" />
         </SheetTitle>
         <SheetDescription className="sr-only">Store menu</SheetDescription>
 
@@ -64,12 +74,27 @@ export function MobileMenu({ menu }: Props) {
               <li key={item.id}>
                 <CMSLink
                   {...item.link}
-                  className="block py-2.5 font-display text-[1.75rem] leading-tight text-cocoa"
+                  className="block py-2 font-display text-[2rem] leading-tight text-cocoa"
                 />
               </li>
             ))}
           </ul>
         ) : null}
+
+        <ul className="flex flex-col border-b border-line py-4">
+          <li>
+            <Link className={rowLink} href="/categories">
+              <LayoutGrid className="size-5 text-taupe" strokeWidth={1.5} />
+              All categories
+            </Link>
+          </li>
+          <li>
+            <Link className={rowLink} href="/wishlist">
+              <Heart className="size-5 text-taupe" strokeWidth={1.5} />
+              Wishlist
+            </Link>
+          </li>
+        </ul>
 
         <ul className="flex flex-col py-4">
           {user ? (

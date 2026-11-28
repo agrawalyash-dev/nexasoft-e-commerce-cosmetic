@@ -31,7 +31,7 @@ export function AuthShell({ title, description, children, aside, className }: Pr
       </div>
 
       <aside className="hidden flex-col justify-center rounded-2xl bg-petal p-10 lg:order-1 lg:flex xl:p-14">
-        <p className="max-w-sm text-[1.75rem] font-bold leading-tight tracking-[-0.03em] text-cocoa">
+        <p className="max-w-sm font-display text-[2.25rem] leading-[1.08] text-cocoa">
           {aside || `Welcome to ${brand.name}`}
         </p>
         <ul className="mt-10 flex flex-col gap-6">

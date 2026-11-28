@@ -1,7 +1,9 @@
 import type { Category, Media, Product } from '@/payload-types'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
+import { productCardSelect } from '@/components/home/data'
 import { ProductRow } from '@/components/home/ProductRow'
+import { getProductRatings } from '@/components/reviews/ratings'
 import { Gallery } from '@/components/product/Gallery'
 import { ProductDescription } from '@/components/product/ProductDescription'
 import { getApprovedReviews, getRatingSummary } from '@/components/reviews/data'
@@ -117,6 +119,8 @@ export default async function ProductPage({ params }: Args) {
     getApprovedReviews(product.id),
   ])
 
+  const relatedRatings = await getProductRatings(related.map((item) => item.id))
+
   // Star rating in Google results; only valid when there is at least one review
   const aggregateRating =
     ratingSummary.totalApprovedReviews > 0
@@ -186,7 +190,9 @@ export default async function ProductPage({ params }: Args) {
       {product.layout?.length ? <RenderBlocks blocks={product.layout} /> : <></>}
 
       <ProductRow
+        eyebrow="Complete the routine"
         id="related"
+        ratings={relatedRatings}
         link={
           category
             ? {
@@ -217,17 +223,7 @@ async function getRelatedProducts(product: Product, category?: Category) {
     draft: false,
     limit: 4 - chosen.length,
     overrideAccess: false,
-    select: {
-      title: true,
-      slug: true,
-      gallery: true,
-      categories: true,
-      priceInINR: true,
-      enableVariants: true,
-      variants: true,
-      variantTypes: true,
-      inventory: true,
-    },
+    select: productCardSelect,
     where: {
       and: [
         { _status: { equals: 'published' } },

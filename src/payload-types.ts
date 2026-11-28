@@ -77,6 +77,7 @@ export interface Config {
     categories: Category;
     media: Media;
     reviews: Review;
+    subscribers: Subscriber;
     forms: Form;
     'form-submissions': FormSubmission;
     addresses: Address;
@@ -111,6 +112,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
@@ -133,10 +135,12 @@ export interface Config {
   globals: {
     header: Header;
     footer: Footer;
+    homepage: Homepage;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    homepage: HomepageSelect<false> | HomepageSelect<true>;
   };
   locale: null;
   widgets: {
@@ -302,6 +306,14 @@ export interface Product {
   };
   priceInINREnabled?: boolean | null;
   priceInINR?: number | null;
+  /**
+   * Optional. When this is higher than the price, the store shows it struck through with the "% off" saving.
+   */
+  compareAtPriceInINR?: number | null;
+  /**
+   * Optional label on the product photo in listings.
+   */
+  badge?: ('bestseller' | 'new' | 'trending' | 'limited' | 'award') | null;
   relatedProducts?: (number | Product)[] | null;
   meta?: {
     title?: string | null;
@@ -1041,6 +1053,22 @@ export interface Review {
   createdAt: string;
 }
 /**
+ * People who signed up for the newsletter. Export them from here.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: number;
+  email: string;
+  /**
+   * Where on the site they signed up.
+   */
+  source?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "form-submissions".
  */
@@ -1100,6 +1128,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reviews';
         value: number | Review;
+      } | null)
+    | ({
+        relationTo: 'subscribers';
+        value: number | Subscriber;
       } | null)
     | ({
         relationTo: 'forms';
@@ -1434,6 +1466,16 @@ export interface ReviewsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  email?: T;
+  source?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "forms_select".
  */
 export interface FormsSelect<T extends boolean = true> {
@@ -1669,6 +1711,8 @@ export interface ProductsSelect<T extends boolean = true> {
   variants?: T;
   priceInINREnabled?: T;
   priceInINR?: T;
+  compareAtPriceInINR?: T;
+  badge?: T;
   relatedProducts?: T;
   meta?:
     | T
@@ -1879,6 +1923,39 @@ export interface Footer {
   createdAt?: string | null;
 }
 /**
+ * Hero and story photos for the home page. Leave text empty to use the defaults.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepage".
+ */
+export interface Homepage {
+  id: number;
+  /**
+   * Large photo at the top of the home page. Landscape, at least 2000px wide. Keep the subject on the right so the headline stays readable.
+   */
+  heroImage?: (number | null) | Media;
+  /**
+   * Small line above the headline, e.g. "New: Kesar Glow Serum".
+   */
+  heroEyebrow?: string | null;
+  /**
+   * Headline. Wrap words in *asterisks* to show them in italic, e.g. "Skincare for *Indian* weather".
+   */
+  heroTitle?: string | null;
+  heroText?: string | null;
+  /**
+   * Photo beside the brand story. Portrait or square works best.
+   */
+  storyImage?: (number | null) | Media;
+  /**
+   * Supports *italic* too.
+   */
+  storyTitle?: string | null;
+  storyText?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
@@ -1920,6 +1997,22 @@ export interface FooterSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepage_select".
+ */
+export interface HomepageSelect<T extends boolean = true> {
+  heroImage?: T;
+  heroEyebrow?: T;
+  heroTitle?: T;
+  heroText?: T;
+  storyImage?: T;
+  storyTitle?: T;
+  storyText?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

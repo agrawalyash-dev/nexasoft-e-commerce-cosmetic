@@ -7,35 +7,37 @@ import React from 'react'
 /** Three steps, in order. Numbered because the order matters. */
 export function Routine() {
   const { routine, routineTitle } = brand.home
+  if (!routine.length) return null
 
   return (
-    <section aria-labelledby="routine" className="bg-petal">
-      <div className="container py-14 md:py-20">
-        <h2 className="mb-8 text-title text-cocoa md:mb-10" id="routine">
-          {routineTitle}
-        </h2>
-        <ol className="grid gap-4 md:grid-cols-3 md:gap-5">
+    <section aria-labelledby="routine" className="bg-cocoa text-ivory">
+      <div className="container py-16 md:py-24">
+        <div className="mb-10 max-w-2xl md:mb-14">
+          <p className="eyebrow text-rose-light">The ritual</p>
+          <h2 className="mt-4 text-title" id="routine">
+            {routineTitle}
+          </h2>
+        </div>
+        <ol className="grid gap-px overflow-hidden rounded-2xl bg-ivory/10 md:grid-cols-3">
           {routine.map((step, i) => (
-            <li className="flex flex-col rounded-2xl bg-ivory p-5 md:p-7" key={step.title}>
-              <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-5">
-                <span
-                  aria-hidden="true"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose text-sm font-bold text-white"
-                >
-                  {i + 1}
-                </span>
-                <h3 className="text-subtitle text-cocoa">{step.title}</h3>
-              </div>
-              <p className="mt-2 flex-1 text-[0.9375rem] leading-relaxed text-taupe">{step.text}</p>
+            <li className="flex flex-col bg-cocoa p-7 md:p-9" key={step.title}>
+              <span
+                aria-hidden="true"
+                className="font-display text-[3.5rem] leading-none text-rose-light/80"
+              >
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <h3 className="mt-6 text-subtitle">{step.title}</h3>
+              <p className="mt-3 flex-1 text-[0.9375rem] leading-relaxed text-ivory/65">
+                {step.text}
+              </p>
               <Link
-                className="group mt-5 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-cocoa"
+                className="group mt-7 inline-flex items-center gap-2 self-start border-b border-ivory/25 pb-1 text-[0.75rem] font-semibold uppercase tracking-[0.16em] transition-colors hover:border-ivory"
                 href={step.link.href}
               >
-                <span className="underline decoration-cocoa/25 underline-offset-[6px] group-hover:decoration-cocoa">
-                  {step.link.label}
-                </span>
+                {step.link.label}
                 <ArrowRight
-                  className="size-4 transition-transform group-hover:translate-x-0.5"
+                  className="size-3.5 transition-transform group-hover:translate-x-0.5"
                   strokeWidth={2}
                 />
               </Link>
@@ -48,25 +50,33 @@ export function Routine() {
 }
 
 export function Ingredients() {
-  const { ingredients, ingredientsText, ingredientsTitle } = brand.home
+  const { ingredients, ingredientsEyebrow, ingredientsText, ingredientsTitle } = brand.home
+  if (!ingredients.length) return null
 
   return (
-    <section aria-labelledby="ingredients" className="container py-14 md:py-20">
-      <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+    <section aria-labelledby="ingredients" className="container py-16 md:py-24">
+      <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-5">
-          <h2 className="text-title text-cocoa" id="ingredients">
+          <p className="eyebrow">{ingredientsEyebrow}</p>
+          <h2 className="mt-4 text-title text-cocoa" id="ingredients">
             {ingredientsTitle}
           </h2>
-          <p className="mt-4 max-w-md leading-relaxed text-taupe md:text-lg">{ingredientsText}</p>
+          <p className="mt-5 max-w-md text-[1.0625rem] leading-[1.8] text-taupe">
+            {ingredientsText}
+          </p>
         </div>
-        <dl className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
-          {ingredients.map((ingredient) => (
-            <div className="rounded-xl border border-line bg-card p-5" key={ingredient.name}>
-              <dt className="flex items-center gap-2.5 font-semibold text-cocoa">
-                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-rose" />
-                {ingredient.name}
+        <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:col-span-7">
+          {ingredients.map((ingredient, i) => (
+            <div className="bg-card p-6 md:p-7" key={ingredient.name}>
+              <dt className="flex items-baseline gap-3">
+                <span className="text-xs font-semibold text-gold tabular">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="font-display text-[1.625rem] leading-none text-cocoa">
+                  {ingredient.name}
+                </span>
               </dt>
-              <dd className="mt-1.5 text-[0.9375rem] leading-relaxed text-taupe">
+              <dd className="mt-3 text-[0.9375rem] leading-relaxed text-taupe">
                 {ingredient.note}
               </dd>
             </div>

@@ -22,6 +22,8 @@ import { Reviews } from '@/collections/Reviews'
 import { Users } from '@/collections/Users'
 import { Footer } from '@/globals/Footer'
 import { Header } from '@/globals/Header'
+import { Homepage } from '@/globals/Homepage'
+import { Subscribers } from '@/collections/Subscribers'
 import { plugins } from './plugins'
 
 const filename = fileURLToPath(import.meta.url)
@@ -39,7 +41,7 @@ export default buildConfig({
     },
     user: Users.slug,
   },
-  collections: [Users, Pages, Categories, Media, Reviews],
+  collections: [Users, Pages, Categories, Media, Reviews, Subscribers],
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
@@ -86,7 +88,7 @@ export default buildConfig({
     defaultFromName: process.env.EMAIL_FROM_NAME || '',
   }),
   endpoints: [],
-  globals: [Header, Footer],
+  globals: [Header, Footer, Homepage],
   plugins,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

@@ -266,7 +266,7 @@ export function ReviewForm({ productID }: Props) {
 function StatusBadge({ status }: { status: string }) {
   if (status === 'approved') {
     return (
-      <span className="rounded-full bg-[#e6efe0] px-3 py-1 text-xs font-medium text-[#4d6a3f]">
+      <span className="rounded-full bg-[#e3f1e8] px-3 py-1 text-xs font-medium text-leaf">
         Published
       </span>
     )

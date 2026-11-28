@@ -7,12 +7,12 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -6px;
+  bottom: -7px;
   height: 1px;
-  background-color: var(--rose);
+  background-color: var(--gold);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.25s ease;
+  transition: transform 0.3s ease;
 }
 
 .navLink:hover::after,

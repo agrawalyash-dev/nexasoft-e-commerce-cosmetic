@@ -29,22 +29,37 @@ import { plugins } from './plugins'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
+const serverURL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.PAYLOAD_PUBLIC_SERVER_URL || ''
+
+// Derive both the www and non-www origin from the single env var
+const getAllowedOrigins = (): string[] => {
+  if (!serverURL) return []
+  try {
+    const url = new URL(serverURL)
+    const altHost = url.host.startsWith('www.') ? url.host.slice(4) : `www.${url.host}`
+    return [url.origin, `${url.protocol}//${altHost}`]
+  } catch {
+    return []
+  }
+}
+
+const allowedOrigins = getAllowedOrigins()
+
 export default buildConfig({
   admin: {
     components: {
-      // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
-      // Feel free to delete this at any time. Simply remove the line below and the import `BeforeLogin` statement on line 15.
       beforeLogin: ['@/components/BeforeLogin#BeforeLogin'],
-      // The `BeforeDashboard` component renders the 'welcome' block that you see after logging into your admin panel.
-      // Feel free to delete this at any time. Simply remove the line below and the import `BeforeDashboard` statement on line 15.
       beforeDashboard: ['@/components/BeforeDashboard#BeforeDashboard'],
     },
     user: Users.slug,
   },
   collections: [Users, Pages, Categories, Media, Reviews, Subscribers],
+  cors: allowedOrigins,
+  csrf: allowedOrigins,
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
+      max: 3,
     },
   }),
   editor: lexicalEditor({
@@ -91,11 +106,8 @@ export default buildConfig({
   globals: [Header, Footer, Homepage],
   plugins,
   secret: process.env.PAYLOAD_SECRET || '',
+  serverURL,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
-  // Sharp is now an optional dependency -
-  // if you want to resize images, crop, set focal point, etc.
-  // make sure to install it and pass it to the config.
-  // sharp,
 })

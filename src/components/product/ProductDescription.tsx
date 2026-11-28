@@ -7,6 +7,10 @@ import { promiseIcons } from '@/components/product/promiseIcons'
 import { Price } from '@/components/Price'
 import { StockIndicator } from '@/components/product/StockIndicator'
 import { RichText } from '@/components/RichText'
+import { WishlistButton } from '@/components/product/WishlistButton'
+import { formatPrice } from '@/lib/formatPrice'
+import { BADGE_LABELS, getPriceRange, getSaving } from '@/lib/productPrice'
+import Link from 'next/link'
 import { Stars } from '@/components/reviews/Stars'
 import type { RatingSummary } from '@/components/reviews/types'
 import {
@@ -51,10 +55,23 @@ export function ProductDescription({
     (item): item is Category => typeof item === 'object' && item !== null,
   )
 
+  const saving = getSaving(product, getPriceRange(product))
+
   return (
     <div className="flex flex-col">
-      {category ? <p className="text-sm text-taupe">{category.title}</p> : null}
-      <h1 className="mt-2 font-display text-title text-cocoa">{product.title}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        {category ? (
+          <Link className="eyebrow hover:underline" href={`/shop?category=${category.slug}`}>
+            {category.title}
+          </Link>
+        ) : null}
+        {product.badge ? (
+          <span className="rounded-full bg-cocoa px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-ivory">
+            {BADGE_LABELS[product.badge]}
+          </span>
+        ) : null}
+      </div>
+      <h1 className="mt-3 text-title text-cocoa md:text-[3.25rem]">{product.title}</h1>
 
       {rating ? (
         <a
@@ -80,12 +97,26 @@ export function ProductDescription({
         </a>
       ) : null}
 
-      <div className="mt-4 text-xl">
+      <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line pt-6">
         {hasVariants ? (
-          <Price highestAmount={highestAmount} lowestAmount={lowestAmount} />
+          <Price
+            className="text-[1.75rem] font-bold text-cocoa"
+            highestAmount={highestAmount}
+            lowestAmount={lowestAmount}
+          />
         ) : (
-          <Price amount={amount} />
+          <Price amount={amount} className="text-[1.75rem] font-bold text-cocoa" />
         )}
+        {saving ? (
+          <>
+            <span className="text-base text-taupe">
+              MRP <s className="tabular">{formatPrice(saving.mrp)}</s>
+            </span>
+            <span className="rounded-full bg-[#e3f1e8] px-2.5 py-0.5 text-sm font-bold text-leaf">
+              {saving.percent}% off
+            </span>
+          </>
+        ) : null}
       </div>
 
       {hasVariants && (
@@ -100,21 +131,27 @@ export function ProductDescription({
         <Suspense fallback={null}>
           <StockIndicator product={product} />
         </Suspense>
-        <Suspense fallback={null}>
-          <AddToCart product={product} />
-        </Suspense>
+        <div className="flex gap-3">
+          <div className="flex-1">
+            <Suspense fallback={null}>
+              <AddToCart product={product} />
+            </Suspense>
+          </div>
+          <WishlistButton productID={product.id} title={product.title} variant="inline" />
+        </div>
       </div>
 
       {brand.promises.length ? (
-        <ul className="mt-8 grid gap-3 rounded-md bg-card p-5 text-sm">
+        <ul className="mt-8 grid grid-cols-3 gap-2 rounded-2xl bg-sand p-4 text-center">
           {brand.promises.slice(0, 3).map((promise) => {
             const Icon = promiseIcons[promise.icon] || Leaf
             return (
-              <li className="flex items-center gap-3" key={promise.title}>
-                <Icon className="size-[1.1rem] shrink-0 text-rose-deep" strokeWidth={1.5} />
-                <span>
-                  <span className="font-medium">{promise.title}.</span>{' '}
-                  <span className="text-taupe">{promise.text}</span>
+              <li className="flex flex-col items-center gap-2 px-1 py-2" key={promise.title}>
+                <span className="flex size-10 items-center justify-center rounded-full bg-white text-gold">
+                  <Icon className="size-[1.1rem]" strokeWidth={1.5} />
+                </span>
+                <span className="text-xs font-semibold leading-snug text-cocoa">
+                  {promise.title}
                 </span>
               </li>
             )

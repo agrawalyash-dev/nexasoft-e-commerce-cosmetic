@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
         }
       }),
       { protocol: 'https', hostname: 'res.cloudinary.com' },
+      // Default home page photos until you upload your own (src/brand.ts)
+      { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
   },
   reactStrictMode: true,

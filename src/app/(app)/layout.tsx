@@ -11,7 +11,9 @@ import { brand } from '@/brand'
 import { getServerSideURL } from '@/utilities/getURL'
 import React, { Suspense } from 'react'
 
-import '@fontsource-variable/plus-jakarta-sans/index.css'
+import '@fontsource-variable/manrope/index.css'
+import '@fontsource/instrument-serif/400.css'
+import '@fontsource/instrument-serif/400-italic.css'
 import './globals.css'
 
 export const metadata: Metadata = {

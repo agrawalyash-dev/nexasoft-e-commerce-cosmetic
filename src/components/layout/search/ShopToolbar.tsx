@@ -1,137 +1,133 @@
 'use client'
 
-import type { Category, Media as MediaType } from '@/payload-types'
-
-import { Media } from '@/components/Media'
-
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet'
 import { sorting } from '@/lib/constants'
-import { cn } from '@/utilities/cn'
 import { createUrl } from '@/utilities/createUrl'
-import { ChevronDown, Loader2 } from 'lucide-react'
-import Link from 'next/link'
+import { ChevronDown, Loader2, Search, SlidersHorizontal } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import React, { useState } from 'react'
 
+import { type FilterCategory, ShopFilters } from './ShopFilters'
 import { useShopTransition } from './ShopTransition'
 
 type Props = {
-  categories: Pick<Category, 'id' | 'slug' | 'title' | 'image'>[]
-  activeSlug?: string
+  categories: FilterCategory[]
+  /** All published products, for the "All" count */
+  total: number
+  /** Products matching the current filters */
+  shown: number
+  /** Show the Filters button (phones) */
+  showFilters?: boolean
 }
 
-const pill =
-  'inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors'
-
-export function ShopToolbar({ categories, activeSlug }: Props) {
+/** Search box, result count, sort, and (on phones) the filters sheet */
+export function ShopToolbar({ categories, total, shown, showFilters = true }: Props) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { isPending, navigate } = useShopTransition()
-  const [target, setTarget] = useState<string | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [query, setQuery] = useState(searchParams.get('q') || '')
 
-  const hrefFor = (slug?: string) => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('page')
-    if (slug) params.set('category', slug)
-    else params.delete('category')
-    return createUrl(pathname, params)
-  }
-
-  const go = (event: React.MouseEvent<HTMLAnchorElement>, href: string, key: string) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey) return
-    event.preventDefault()
-    setTarget(key)
-    navigate(href)
-  }
+  const activeFilters = ['category', 'price', 'rating'].filter((key) =>
+    searchParams.get(key),
+  ).length
 
   const onSort = (value: string) => {
     const params = new URLSearchParams(searchParams.toString())
     params.delete('page')
     if (value) params.set('sort', value)
     else params.delete('sort')
-    setTarget('sort')
     navigate(createUrl(pathname, params))
   }
 
-  type PillItem = {
-    key: string
-    slug?: string
-    title: string
-    image?: MediaType
+  const onSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('page')
+    if (query.trim()) params.set('q', query.trim())
+    else params.delete('q')
+    navigate(createUrl(pathname, params))
   }
 
-  const items = ([{ key: 'all', title: 'All' }] as PillItem[]).concat(
-    categories.map((category) => ({
-      key: String(category.id),
-      slug: category.slug || undefined,
-      title: category.title,
-      image: category.image && typeof category.image === 'object' ? category.image : undefined,
-    })),
-  )
-
   return (
-    <div className="flex flex-col gap-3 border-y border-line py-3 md:flex-row md:items-center md:justify-between md:gap-6">
-      <nav
-        aria-label="Categories"
-        className="no-scrollbar -mx-5 overflow-x-auto px-5 md:mx-0 md:px-0"
-      >
-        <ul className="flex gap-2 py-1">
-          {items.map((item) => {
-            const active = item.slug ? item.slug === activeSlug : !activeSlug
-            const loading = isPending && target === item.key
-            return (
-              <li key={item.key}>
-                <Link
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    pill,
-                    item.image && !loading && 'pl-1.5',
-                    active
-                      ? 'border-cocoa bg-cocoa text-ivory'
-                      : 'border-line bg-card text-cocoa hover:border-cocoa',
-                  )}
-                  href={hrefFor(item.slug)}
-                  onClick={(event) => go(event, hrefFor(item.slug), item.key)}
-                  scroll={false}
-                >
-                  {loading ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : item.image ? (
-                    <span className="relative size-7 shrink-0 overflow-hidden rounded-full bg-petal">
-                      <Media fill imgClassName="object-cover" resource={item.image} size="56px" />
-                    </span>
-                  ) : null}
-                  {item.title}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
+    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <form className="relative w-full md:max-w-sm" onSubmit={onSearch} role="search">
+        <label className="sr-only" htmlFor="shop-search">
+          Search products
+        </label>
+        <Search
+          className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-taupe"
+          strokeWidth={1.75}
+        />
+        <input
+          className="h-12 w-full rounded-full border border-line bg-card pl-11 pr-4 text-[0.9375rem] text-cocoa outline-none transition-colors placeholder:text-taupe/70 hover:border-taupe/50 focus-visible:border-gold"
+          id="shop-search"
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search serums, lipsticks, kajal…"
+          type="search"
+          value={query}
+        />
+      </form>
 
-      <label className="flex shrink-0 items-center justify-between gap-3 text-sm text-taupe md:justify-end">
-        <span className="flex items-center gap-2">
-          Sort by
-          {isPending && target === 'sort' ? <Loader2 className="size-3.5 animate-spin" /> : null}
-        </span>
-        <span className="relative">
-          <select
-            className="h-10 cursor-pointer appearance-none rounded-full border border-line bg-card pl-4 pr-10 text-sm font-medium text-cocoa outline-none hover:border-cocoa focus-visible:border-rose"
-            disabled={isPending}
-            onChange={(e) => onSort(e.target.value)}
-            value={searchParams.get('sort') || ''}
-          >
-            {sorting.map((item) => (
-              <option key={item.title} value={item.slug || ''}>
-                {item.title}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-taupe"
-            strokeWidth={1.75}
-          />
-        </span>
-      </label>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <p className="flex items-center gap-2 text-sm text-taupe tabular sm:mr-2" role="status">
+          {isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
+          Showing <span className="font-semibold text-cocoa">{shown}</span> of {total}
+        </p>
+
+        <div className="flex min-w-0 items-center gap-2">
+          {showFilters ? (
+            <Sheet onOpenChange={setSheetOpen} open={sheetOpen}>
+              <SheetTrigger className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold text-cocoa lg:hidden">
+                <SlidersHorizontal className="size-4" strokeWidth={1.75} />
+                Filters
+                {activeFilters ? (
+                  <span className="flex size-5 items-center justify-center rounded-full bg-gold text-[0.6875rem] text-white">
+                    {activeFilters}
+                  </span>
+                ) : null}
+              </SheetTrigger>
+              <SheetContent className="overflow-y-auto px-6 pb-10 pt-6" side="left">
+                <SheetTitle className="mb-6 font-display text-[2rem] font-normal">
+                  Filters
+                </SheetTitle>
+                <SheetDescription className="sr-only">Filter products</SheetDescription>
+                <ShopFilters
+                  categories={categories}
+                  onNavigate={() => setSheetOpen(false)}
+                  total={total}
+                />
+              </SheetContent>
+            </Sheet>
+          ) : null}
+
+          <label className="relative min-w-0 flex-1 sm:flex-none">
+            <span className="sr-only">Sort by</span>
+            <select
+              className="h-11 w-full cursor-pointer appearance-none rounded-full border border-line bg-card pl-4 pr-10 text-sm font-semibold text-cocoa outline-none hover:border-taupe/50 focus-visible:border-gold"
+              disabled={isPending}
+              onChange={(e) => onSort(e.target.value)}
+              value={searchParams.get('sort') || ''}
+            >
+              {sorting.map((item) => (
+                <option key={item.title} value={item.slug || ''}>
+                  Sort: {item.title}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-taupe"
+              strokeWidth={1.75}
+            />
+          </label>
+        </div>
+      </div>
     </div>
   )
 }

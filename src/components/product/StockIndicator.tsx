@@ -64,7 +64,7 @@ export const StockIndicator: React.FC<Props> = ({ product }) => {
 
   return (
     <p className="flex items-center gap-2 text-sm text-taupe">
-      <Check className="size-4 text-[#5f7a58]" strokeWidth={2} />
+      <Check className="size-4 text-leaf" strokeWidth={2} />
       In stock and ready to ship
     </p>
   )

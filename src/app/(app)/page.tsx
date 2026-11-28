@@ -1,11 +1,15 @@
 import type { Metadata } from 'next'
 
 import { brand } from '@/brand'
+import { stripEmphasis } from '@/components/Emphasis'
+import { CategoryGrid } from '@/components/home/CategoryGrid'
 import { getHomeData } from '@/components/home/data'
-import { HelpBanner, Ingredients, Routine } from '@/components/home/Editorial'
+import { Ingredients, Routine } from '@/components/home/Editorial'
 import { Hero } from '@/components/home/Hero'
 import { ProductRow } from '@/components/home/ProductRow'
-import { CategoryGrid } from '@/components/home/CategoryGrid'
+import { Story } from '@/components/home/Story'
+import { Testimonials } from '@/components/home/Testimonials'
+import { TrustBar } from '@/components/home/TrustBar'
 import React from 'react'
 
 // Always show the latest products and categories from the admin panel
@@ -13,42 +17,64 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: { absolute: `${brand.name} | ${brand.tagline}` },
-  description: brand.home.heroText,
+  description: stripEmphasis(brand.home.heroText),
 }
 
 export default async function HomePage() {
-  const { categories, favourites, newest } = await getHomeData()
+  const { categories, favourites, newest, ratings, testimonials, homepage } = await getHomeData()
 
   const spotlight = favourites.find((product) => (product.gallery?.length ?? 0) > 0)
-  const shown = favourites.slice(0, 4)
-  const shownIds = new Set(shown.map((product) => product.id))
-  // Only show "New in" when there is enough new stock to fill a row
+  const shown = favourites.slice(0, 8)
+  const shownIds = new Set(shown.slice(0, 4).map((product) => product.id))
   const newIn = newest.filter((product) => !shownIds.has(product.id))
 
   return (
     <>
-      <Hero categories={categories} product={spotlight} />
-      <CategoryGrid categories={categories} />
-      <ProductRow
-        className="pt-0 md:pt-0"
-        description="A good place to start if you are new to us."
-        id="favourites"
-        link={{ href: '/shop', label: 'Shop all' }}
-        products={shown}
-        title="Our favourites"
+      <Hero
+        categories={categories}
+        homepage={homepage}
+        product={spotlight}
+        rating={spotlight ? ratings[String(spotlight.id)] : undefined}
       />
-      <Routine />
+      <TrustBar />
+      <CategoryGrid categories={categories} />
+      {shown.length > 3 ? (
+        <ProductRow
+          eyebrow="Most loved"
+          description="The products our customers come back for."
+          id="favourites"
+          link={{ href: '/shop', label: 'View all products' }}
+          products={shown.slice(0, shown.length >= 8 ? 8 : 4)}
+          ratings={ratings}
+          title="Customer favourites"
+        />
+      ) : (
+        // A small range: show every product, large and centred
+        <ProductRow
+          align="center"
+          eyebrow={`The ${brand.name} collection`}
+          description="Everything we make, made with care."
+          id="favourites"
+          products={shown}
+          ratings={ratings}
+          title="Shop the range"
+        />
+      )}
+      <Story homepage={homepage} />
       {newIn.length >= 3 ? (
         <ProductRow
+          eyebrow="Just landed"
           id="new-in"
           layout="scroll"
           link={{ href: '/shop?sort=-createdAt', label: 'See all new' }}
           products={newIn}
-          title="New in"
+          ratings={ratings}
+          title="New arrivals"
         />
       ) : null}
+      <Routine />
+      <Testimonials items={testimonials} />
       <Ingredients />
-      <HelpBanner />
     </>
   )
 }

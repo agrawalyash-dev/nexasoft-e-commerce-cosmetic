@@ -1,103 +1,108 @@
 import type { Category, Media as MediaType } from '@/payload-types'
 
+import { brand } from '@/brand'
 import { Media } from '@/components/Media'
-import { ArrowUpRight } from 'lucide-react'
+import { cn } from '@/utilities/cn'
+import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import React from 'react'
 
 import { SectionHeader } from './SectionHeader'
 
-type Props = {
-  categories: (Pick<Category, 'id' | 'slug' | 'title' | 'image'> & {
-    productCount: number
-  })[]
+export type CategoryCardData = Pick<Category, 'id' | 'slug' | 'title' | 'image' | 'description'> & {
+  productCount: number
 }
 
 const imageOf = (category: Pick<Category, 'image'>): MediaType | undefined =>
   category.image && typeof category.image === 'object' ? category.image : undefined
 
-const countLabel = (count: number) => `${count} ${count === 1 ? 'product' : 'products'}`
-
-/**
- * Categories straight from the admin panel. Upload an image on a category to get a photo card;
- * categories without an image fall back to a plain text card, so nothing breaks.
- */
-export function CategoryGrid({ categories }: Props) {
-  const visible = categories.filter((category) => category.productCount > 0)
-  if (!visible.length) return null
+/** One category: photo on top, name and short line underneath. */
+export function CategoryCard({
+  category,
+  priority,
+  showCount,
+}: {
+  category: CategoryCardData
+  priority?: boolean
+  showCount?: boolean
+}) {
+  const image = imageOf(category)
 
   return (
-    <section aria-labelledby="shop-by-category" className="container py-14 md:py-20">
-      <SectionHeader
-        id="shop-by-category"
-        link={{ href: '/shop', label: 'Shop all' }}
-        title="Shop by category"
-      />
+    <Link className="group block" href={`/shop?category=${category.slug}`}>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-sand">
+        {image ? (
+          <Media
+            fill
+            imgClassName="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+            priority={priority}
+            resource={image}
+            size="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="absolute inset-0 flex items-center justify-center font-display text-[5rem] text-gold/40"
+          >
+            {category.title.charAt(0)}
+          </span>
+        )}
+        {showCount ? (
+          <span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[0.6875rem] font-semibold text-cocoa backdrop-blur">
+            {category.productCount} {category.productCount === 1 ? 'item' : 'items'}
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-display text-[1.625rem] leading-tight text-cocoa">
+            {category.title}
+          </h3>
+          {category.description ? (
+            <p className="mt-1 line-clamp-1 text-sm text-taupe">{category.description}</p>
+          ) : (
+            <p className="mt-1 text-sm text-taupe">
+              {category.productCount} {category.productCount === 1 ? 'product' : 'products'}
+            </p>
+          )}
+        </div>
+        <span className="mt-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-line text-cocoa transition-colors group-hover:border-cocoa group-hover:bg-cocoa group-hover:text-ivory">
+          <ChevronRight className="size-4" strokeWidth={1.75} />
+        </span>
+      </div>
+    </Link>
+  )
+}
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
-        {visible.map((category, i) => {
-          const image = imageOf(category)
-          const href = `/shop?category=${category.slug}`
+/** Categories straight from the admin panel. Only categories with products are shown, and only once there are two. */
+export function CategoryGrid({ categories }: { categories: CategoryCardData[] }) {
+  const visible = categories.filter((category) => category.productCount > 0)
+  // A single category card on its own looks unfinished, so wait until there are two
+  if (visible.length < 2) return null
 
-          if (image) {
-            return (
-              <li key={category.id}>
-                <Link
-                  className="group relative flex aspect-[4/5] h-full flex-col justify-end overflow-hidden rounded-xl border border-line bg-petal"
-                  href={href}
-                >
-                  <Media
-                    fill
-                    imgClassName="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                    priority={i < 3}
-                    resource={image}
-                    size="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                  />
-                  {/* Gradient keeps the title readable on any photo */}
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent"
-                  />
-                  <span className="relative flex items-end justify-between gap-3 p-4 text-white md:p-5">
-                    <span className="flex flex-col gap-1">
-                      <span className="text-lg font-semibold leading-snug tracking-[-0.01em] md:text-xl">
-                        {category.title}
-                      </span>
-                      <span className="text-sm text-white/80">
-                        {countLabel(category.productCount)}
-                      </span>
-                    </span>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/40 backdrop-blur-sm transition-colors group-hover:border-white group-hover:bg-white group-hover:text-cocoa">
-                      <ArrowUpRight className="size-4" strokeWidth={1.75} />
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            )
-          }
-
-          return (
+  return (
+    <section aria-labelledby="shop-by-category" className="bg-sand/60">
+      <div className="container py-16 md:py-24">
+        <SectionHeader
+          align="center"
+          description={brand.home.categoriesText}
+          eyebrow={brand.home.categoriesEyebrow}
+          id="shop-by-category"
+          title={brand.home.categoriesTitle}
+        />
+        <ul
+          className={cn(
+            'grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 md:gap-x-6',
+            visible.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4',
+          )}
+        >
+          {visible.map((category, i) => (
             <li key={category.id}>
-              <Link
-                className="group flex h-full min-h-32 flex-col justify-between gap-6 rounded-xl border border-line bg-card p-5 transition-colors hover:border-cocoa hover:bg-cocoa hover:text-ivory md:min-h-36 md:p-6"
-                href={href}
-              >
-                <span className="text-lg font-semibold leading-snug tracking-[-0.01em] md:text-xl">
-                  {category.title}
-                </span>
-                <span className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-taupe transition-colors group-hover:text-ivory/70">
-                    {countLabel(category.productCount)}
-                  </span>
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line transition-colors group-hover:border-ivory/30 group-hover:bg-ivory group-hover:text-cocoa">
-                    <ArrowUpRight className="size-4" strokeWidth={1.75} />
-                  </span>
-                </span>
-              </Link>
+              <CategoryCard category={category} priority={i < 3} />
             </li>
-          )
-        })}
-      </ul>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

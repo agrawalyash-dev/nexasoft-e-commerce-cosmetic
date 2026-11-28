@@ -52,7 +52,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'bg-ivory text-cocoa data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-[0_0_60px_rgba(43,32,28,0.12)] transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500',
+          'bg-ivory text-cocoa data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-[0_0_60px_rgba(75,27,63,0.14)] transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500',
           side === 'right' &&
             'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-[88%] border-l sm:max-w-md',
           side === 'left' &&
@@ -99,7 +99,7 @@ function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPr
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('text-xl font-bold tracking-[-0.02em] text-cocoa', className)}
+      className={cn('font-display text-[1.75rem] font-normal text-cocoa', className)}
       {...props}
     />
   )

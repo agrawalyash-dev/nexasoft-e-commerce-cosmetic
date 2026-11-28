@@ -8,6 +8,7 @@ import { HeaderThemeProvider } from './HeaderTheme'
 import { ThemeProvider } from './Theme'
 import { SonnerProvider } from '@/providers/Sonner'
 import { CartDrawerProvider } from './CartDrawer'
+import { WishlistProvider } from './Wishlist'
 
 export const Providers: React.FC<{
   children: React.ReactNode
@@ -43,7 +44,9 @@ export const Providers: React.FC<{
               }),
             ]}
           >
-            <CartDrawerProvider>{children}</CartDrawerProvider>
+            <CartDrawerProvider>
+              <WishlistProvider>{children}</WishlistProvider>
+            </CartDrawerProvider>
           </EcommerceProvider>
         </HeaderThemeProvider>
       </AuthProvider>

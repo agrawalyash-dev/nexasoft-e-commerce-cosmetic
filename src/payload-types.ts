@@ -7,10 +7,12 @@
  */
 
 /**
+ * Processing → Shipped → Completed (delivered and cash collected). The customer gets an email for every change.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "OrderStatus".
  */
-export type OrderStatus = ('processing' | 'completed' | 'cancelled' | 'refunded') | null;
+export type OrderStatus = ('processing' | 'shipped' | 'completed' | 'cancelled' | 'refunded') | null;
 /**
  * Supported timezones in IANA format.
  *
@@ -262,6 +264,16 @@ export interface Order {
   status?: OrderStatus;
   amount?: number | null;
   currency?: 'INR' | null;
+  /**
+   * Shown in the "shipped" email. Fill in before setting the status to Shipped.
+   */
+  courier?: string | null;
+  trackingNumber?: string | null;
+  trackingURL?: string | null;
+  /**
+   * Optional. Included in the cancellation email.
+   */
+  cancellationReason?: string | null;
   accessToken?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -924,10 +936,17 @@ export interface Transaction {
         id?: string | null;
       }[]
     | null;
-  paymentMethod?: 'stripe' | null;
-  stripe?: {
-    customerID?: string | null;
-    paymentIntentID?: string | null;
+  paymentMethod?: 'cod' | null;
+  cod?: {
+    shippingAddress?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
   };
   billingAddress?: {
     title?: string | null;
@@ -1785,6 +1804,10 @@ export interface OrdersSelect<T extends boolean = true> {
   status?: T;
   amount?: T;
   currency?: T;
+  courier?: T;
+  trackingNumber?: T;
+  trackingURL?: T;
+  cancellationReason?: T;
   accessToken?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1803,11 +1826,10 @@ export interface TransactionsSelect<T extends boolean = true> {
         id?: T;
       };
   paymentMethod?: T;
-  stripe?:
+  cod?:
     | T
     | {
-        customerID?: T;
-        paymentIntentID?: T;
+        shippingAddress?: T;
       };
   billingAddress?:
     | T

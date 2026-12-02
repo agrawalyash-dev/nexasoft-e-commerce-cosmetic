@@ -22,25 +22,14 @@ export const BeforeDashboard: React.FC = () => {
           {' to see the results.'}
         </li>
         <li>
-          {'Head over to '}
-          <a
-            href="https://dashboard.stripe.com/test/apikeys"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Stripe to obtain your API Keys
-          </a>
           {
-            '. Create a new account if needed, then copy them into your environment variables and restart your server. See the '
+            'Payments are cash on delivery only. New orders arrive as "Processing". Set them to "Shipped" (with courier and tracking) and then "Completed" once delivered and paid. The customer is emailed at every step.'
           }
-          <a
-            href="https://github.com/payloadcms/payload/blob/3.x/templates/ecommerce/README.md#stripe"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            README
-          </a>
-          {' for more details.'}
+        </li>
+        <li>
+          {
+            'Emails are sent through Resend. Set RESEND_API_KEY, EMAIL_FROM_ADDRESS, EMAIL_FROM_NAME and, optionally, ORDER_NOTIFICATION_EMAIL for new-order alerts.'
+          }
         </li>
         <li>
           {'Modify your '}

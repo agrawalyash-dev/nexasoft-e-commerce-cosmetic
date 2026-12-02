@@ -2,9 +2,11 @@ import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import {
   type Access,
+  type CollectionAfterChangeHook,
   type CollectionAfterReadHook,
   type CollectionBeforeChangeHook,
   type CollectionBeforeOperationHook,
+  type Field,
   type FieldAccess,
   type PayloadRequest,
   type Plugin,
@@ -15,7 +17,8 @@ import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { ecommercePlugin } from '@payloadcms/plugin-ecommerce'
 
-import { stripeAdapter } from '@payloadcms/plugin-ecommerce/payments/stripe'
+import { cashOnDeliveryAdapter } from '@/payments/cashOnDelivery'
+import { hasStatusEmail, queueOrderStatusEmail } from '@/email/send'
 
 import { Page, Product } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -333,7 +336,10 @@ const isPaymentRequest = (req: PayloadRequest): boolean =>
 const revalidateCartItemsOnPayment: CollectionAfterReadHook = async ({ doc, req }) => {
   if (!isPaymentRequest(req)) return doc
 
-  const subtotal = await validateCartItems({ cart: doc as ValidatableCart, req })
+  const subtotal = await validateCartItems({
+    cart: doc as ValidatableCart,
+    req,
+  })
   ;(doc as ValidatableCart).subtotal = subtotal
 
   return doc
@@ -411,6 +417,80 @@ const rejectNegativeInventoryOnSettlement: CollectionBeforeChangeHook = async ({
   return data
 }
 
+/**
+ * Adds a "Shipped" step between Processing and Completed (shown as
+ * "Delivered" on the site). Each change of status emails the customer.
+ */
+const addShippedStatus = (field: Field): Field => {
+  if (!('name' in field) || field.name !== 'status' || field.type !== 'select') return field
+  const options = [...field.options]
+  const hasShipped = options.some((o) => typeof o === 'object' && o.value === 'shipped')
+  if (!hasShipped) {
+    const at = options.findIndex((o) => typeof o === 'object' && o.value === 'processing')
+    options.splice(at + 1, 0, { label: 'Shipped', value: 'shipped' })
+  }
+  return {
+    ...field,
+    admin: {
+      ...field.admin,
+      description:
+        'Processing → Shipped → Completed (delivered and cash collected). The customer gets an email for every change.',
+    },
+    options: options.map((o) =>
+      typeof o === 'object' && o.value === 'completed'
+        ? { ...o, label: 'Completed (delivered & paid)' }
+        : o,
+    ),
+  }
+}
+
+const fulfilmentFields: Field[] = [
+  {
+    name: 'courier',
+    type: 'text',
+    admin: {
+      position: 'sidebar',
+      condition: (data) => data?.status === 'shipped' || data?.status === 'completed',
+      description: 'Shown in the "shipped" email. Fill in before setting the status to Shipped.',
+    },
+  },
+  {
+    name: 'trackingNumber',
+    type: 'text',
+    admin: {
+      position: 'sidebar',
+      condition: (data) => data?.status === 'shipped' || data?.status === 'completed',
+    },
+  },
+  {
+    name: 'trackingURL',
+    type: 'text',
+    label: 'Tracking link',
+    admin: {
+      position: 'sidebar',
+      condition: (data) => data?.status === 'shipped' || data?.status === 'completed',
+    },
+  },
+  {
+    name: 'cancellationReason',
+    type: 'textarea',
+    admin: {
+      position: 'sidebar',
+      condition: (data) => data?.status === 'cancelled',
+      description: 'Optional. Included in the cancellation email.',
+    },
+  },
+]
+
+const sendOrderStatusEmail: CollectionAfterChangeHook = ({ doc, operation, previousDoc, req }) => {
+  if (operation !== 'update' || req.context?.skipOrderEmails) return doc
+  const status = doc?.status as string | undefined
+  if (status && status !== previousDoc?.status && hasStatusEmail(status)) {
+    queueOrderStatusEmail(req.payload, doc.id, status)
+  }
+  return doc
+}
+
 export const plugins: Plugin[] = [
   seoPlugin({
     generateTitle,
@@ -450,7 +530,9 @@ export const plugins: Plugin[] = [
                   return [
                     ...rootFeatures,
                     FixedToolbarFeature(),
-                    HeadingFeature({ enabledHeadingSizes: ['h1', 'h2', 'h3', 'h4'] }),
+                    HeadingFeature({
+                      enabledHeadingSizes: ['h1', 'h2', 'h3', 'h4'],
+                    }),
                   ]
                 },
               }),
@@ -515,8 +597,13 @@ export const plugins: Plugin[] = [
     orders: {
       ordersCollectionOverride: ({ defaultCollection }) => ({
         ...defaultCollection,
+        hooks: {
+          ...defaultCollection.hooks,
+          afterChange: [...(defaultCollection.hooks?.afterChange ?? []), sendOrderStatusEmail],
+        },
         fields: [
-          ...defaultCollection.fields,
+          ...defaultCollection.fields.map(addShippedStatus),
+          ...fulfilmentFields,
           {
             name: 'accessToken',
             type: 'text',
@@ -554,11 +641,8 @@ export const plugins: Plugin[] = [
     },
     payments: {
       paymentMethods: [
-        stripeAdapter({
-          secretKey: process.env.STRIPE_SECRET_KEY!,
-          publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!,
-          webhookSecret: process.env.STRIPE_WEBHOOKS_SIGNING_SECRET!,
-        }),
+        // Cash on Delivery is the only way to pay. No online payment gateway.
+        cashOnDeliveryAdapter(),
       ],
     },
     products: {

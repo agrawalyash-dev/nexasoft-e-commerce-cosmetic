@@ -65,7 +65,7 @@ export const brand: BrandConfig = {
   // announcement: 'Free shipping on orders above ₹999',
   /** Shown in the footer and on the contact links */
   // TODO: replace with your real support email and phone number
-  email: 'care@nupur.in',
+  email: 'care@nupur.store',
   phone: '+91 00000 00000',
   /** When customers can reach you. Set to '' to hide. */
   supportHours: 'Monday to Saturday, 10am to 6pm',

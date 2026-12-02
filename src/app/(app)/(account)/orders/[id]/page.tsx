@@ -6,7 +6,15 @@ import { formatDateTime } from '@/utilities/formatDateTime'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CalendarDays, ChevronLeftIcon, Mail, PartyPopper, ShoppingBag } from 'lucide-react'
+import {
+  Banknote,
+  CalendarDays,
+  ChevronLeftIcon,
+  Mail,
+  PartyPopper,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react'
 import { brand } from '@/brand'
 import { ProductItem } from '@/components/ProductItem'
 import { headers as getHeaders } from 'next/headers.js'
@@ -83,6 +91,9 @@ export default async function Order({ params, searchParams }: PageProps) {
         createdAt: true,
         updatedAt: true,
         shippingAddress: true,
+        courier: true,
+        trackingNumber: true,
+        trackingURL: true,
       },
     })
 
@@ -135,8 +146,13 @@ export default async function Order({ params, searchParams }: PageProps) {
           <div>
             <p className="font-display text-2xl text-cocoa">Thank you for your order</p>
             <p className="mt-1 text-taupe">
-              We have received it and will email you when it ships. Keep your order number handy if
-              you need to reach us.
+              We have emailed you a confirmation and will write again when it ships. Please keep{' '}
+              {order.amount ? (
+                <Price amount={order.amount} as="span" className="font-medium text-cocoa" />
+              ) : (
+                'the amount'
+              )}{' '}
+              ready in cash for the delivery partner.
             </p>
           </div>
         </div>
@@ -203,8 +219,44 @@ export default async function Order({ params, searchParams }: PageProps) {
                   <dd className="truncate">{order.customerEmail}</dd>
                 </div>
               ) : null}
+              <div className="flex items-center justify-between gap-4">
+                <dt className="flex items-center gap-2 text-taupe">
+                  <Banknote className="size-4" strokeWidth={1.5} />
+                  Payment
+                </dt>
+                <dd>Cash on delivery</dd>
+              </div>
+              {order.status === 'shipped' && (order.courier || order.trackingNumber) ? (
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="flex items-center gap-2 text-taupe">
+                    <Truck className="size-4" strokeWidth={1.5} />
+                    Tracking
+                  </dt>
+                  <dd className="truncate text-right">
+                    {order.trackingURL ? (
+                      <a
+                        className="text-cocoa underline underline-offset-4"
+                        href={order.trackingURL}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {[order.courier, order.trackingNumber].filter(Boolean).join(' · ') ||
+                          'Track'}
+                      </a>
+                    ) : (
+                      [order.courier, order.trackingNumber].filter(Boolean).join(' · ')
+                    )}
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
-                <dt className="font-medium">Total paid</dt>
+                <dt className="font-medium">
+                  {order.status === 'completed'
+                    ? 'Paid in cash'
+                    : order.status === 'cancelled' || order.status === 'refunded'
+                      ? 'Order total'
+                      : 'To pay on delivery'}
+                </dt>
                 <dd>
                   {order.amount ? (
                     <Price amount={order.amount} className="font-display text-2xl" />

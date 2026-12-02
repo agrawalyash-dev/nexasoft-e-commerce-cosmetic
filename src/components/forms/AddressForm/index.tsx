@@ -134,8 +134,17 @@ export const AddressForm: React.FC<Props> = ({
         </div>
 
         <FormItem>
-          <Label htmlFor="phone">Phone</Label>
-          <Input type="tel" id="phone" autoComplete="mobile tel" {...register('phone')} />
+          <Label htmlFor="phone">Phone*</Label>
+          <Input
+            type="tel"
+            id="phone"
+            autoComplete="mobile tel"
+            {...register('phone', {
+              required: 'A phone number is needed so the courier can reach you on delivery.',
+              validate: (value) =>
+                (value || '').replace(/\D/g, '').length >= 10 || 'Enter a valid phone number.',
+            })}
+          />
           {errors.phone && <FormError message={errors.phone.message} />}
         </FormItem>
 

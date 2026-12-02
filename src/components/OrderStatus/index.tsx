@@ -1,6 +1,6 @@
 import { OrderStatus as StatusOptions } from '@/payload-types'
 import { cn } from '@/utilities/cn'
-import { CircleCheck, CircleX, Clock, RotateCcw, type LucideIcon } from 'lucide-react'
+import { CircleCheck, CircleX, Clock, RotateCcw, Truck, type LucideIcon } from 'lucide-react'
 
 type Props = {
   status: StatusOptions
@@ -12,6 +12,11 @@ const statuses: Record<string, { label: string; className: string; Icon: LucideI
     label: 'Processing',
     className: 'bg-warning text-[#5c4413]',
     Icon: Clock,
+  },
+  shipped: {
+    label: 'Shipped',
+    className: 'bg-petal text-cocoa',
+    Icon: Truck,
   },
   completed: {
     label: 'Delivered',

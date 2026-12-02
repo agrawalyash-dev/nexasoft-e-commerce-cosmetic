@@ -358,11 +358,7 @@ export const seed = async ({
     data: {
       currency: 'INR',
       customer: customer.id,
-      paymentMethod: 'stripe',
-      stripe: {
-        customerID: 'cus_123',
-        paymentIntentID: 'pi_123',
-      },
+      paymentMethod: 'cod',
       status: 'pending',
       billingAddress: baseAddressUSData,
     },
@@ -373,11 +369,7 @@ export const seed = async ({
     data: {
       currency: 'INR',
       customer: customer.id,
-      paymentMethod: 'stripe',
-      stripe: {
-        customerID: 'cus_123',
-        paymentIntentID: 'pi_123',
-      },
+      paymentMethod: 'cod',
       status: 'succeeded',
       billingAddress: baseAddressUSData,
     },

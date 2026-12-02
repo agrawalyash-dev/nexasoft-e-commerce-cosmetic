@@ -1,6 +1,7 @@
 'use client'
 
 import { useAuth } from '@/providers/Auth'
+import { useEcommerce } from '@payloadcms/plugin-ecommerce/client/react'
 import { Button } from '@/components/ui/button'
 import { LogOut } from 'lucide-react'
 import Link from 'next/link'
@@ -8,6 +9,7 @@ import React, { Fragment, useEffect, useState } from 'react'
 
 export const LogoutPage: React.FC = (props) => {
   const { logout } = useAuth()
+  const { onLogout } = useEcommerce()
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
 
@@ -15,6 +17,9 @@ export const LogoutPage: React.FC = (props) => {
     const performLogout = async () => {
       try {
         await logout()
+        // Drop the cart ID/secret kept in localStorage so the next person who
+        // logs in on this browser never inherits this user's cart.
+        onLogout()
         setSuccess('Logged out successfully.')
       } catch (_) {
         setError('You are already logged out.')
@@ -22,7 +27,7 @@ export const LogoutPage: React.FC = (props) => {
     }
 
     void performLogout()
-  }, [logout])
+  }, [logout, onLogout])
 
   if (!error && !success) {
     return <p className="py-24 text-center text-taupe">Logging you out…</p>

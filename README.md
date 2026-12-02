@@ -1,3 +1,12 @@
+# Cash on Delivery & Emails (Nupur customisation)
+
+- **Payments:** Cash on Delivery is the only payment method. Stripe and every online gateway have been removed. Checkout records the order through the ecommerce plugin's `/api/payments/cod/initiate` and `/api/payments/cod/confirm-order` endpoints, so price checks, stock checks and inventory updates still run. The adapter is in `src/payments/cashOnDelivery.ts`.
+- **Order flow in the admin:** Processing → Shipped (add courier and tracking) → Completed (delivered and cash collected). Cancelled and Refunded are also available. The customer is emailed on every change.
+- **Emails** (Resend, themed like the site, in `src/email/`):
+  order confirmation, new-order alert to the store, shipped, delivered, cancelled, refunded, welcome, password reset, find-my-order link and newsletter welcome.
+  Preview them all with `npx tsx scripts/render-email-previews.ts` (writes `email-previews/`).
+- **Environment variables:** `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME`, `NEXT_PUBLIC_SERVER_URL` (used for links and the logo in emails) and optional `ORDER_NOTIFICATION_EMAIL` (comma separated; defaults to the support email in `src/brand.ts`). The Stripe variables are no longer used.
+
 # Payload Ecommerce Template
 
 This template is in **BETA**.

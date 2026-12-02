@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionAfterChangeHook, CollectionConfig } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
@@ -6,7 +6,24 @@ import { publicAccess } from '@/access/publicAccess'
 import { adminOrSelf } from '@/access/adminOrSelf'
 import { checkRole } from '@/access/utilities'
 
+import { deliver, runAfterResponse } from '@/email/send'
+import { resetPasswordEmail, welcomeEmail } from '@/email/templates'
+import { getServerSideURL } from '@/utilities/getURL'
+
 import { ensureFirstUserIsAdmin } from './hooks/ensureFirstUserIsAdmin'
+
+const sendWelcomeEmail: CollectionAfterChangeHook = ({ doc, operation, req }) => {
+  if (operation !== 'create' || req.context?.skipWelcomeEmail) return doc
+  const roles = (doc.roles as string[] | undefined) ?? []
+  if (roles.includes('admin') || !doc.email) return doc
+
+  const email = doc.email as string
+  const name = doc.name as string | undefined
+  runAfterResponse(req.payload, `welcome ${email}`, () =>
+    deliver(req.payload, email, welcomeEmail({ name })),
+  )
+  return doc
+}
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -25,6 +42,22 @@ export const Users: CollectionConfig = {
   },
   auth: {
     tokenExpiration: 1209600,
+    forgotPassword: {
+      // Links to the storefront reset page instead of the admin panel.
+      generateEmailHTML: (args) => {
+        const token = args?.token ?? ''
+        const user = args?.user as { name?: string; roles?: string[] } | undefined
+        const base = getServerSideURL().replace(/\/$/, '')
+        const url = user?.roles?.includes('admin')
+          ? `${base}/admin/reset/${token}`
+          : `${base}/reset-password?token=${encodeURIComponent(token)}`
+        return resetPasswordEmail({ url, name: user?.name }).html
+      },
+      generateEmailSubject: () => resetPasswordEmail({ url: '' }).subject,
+    },
+  },
+  hooks: {
+    afterChange: [sendWelcomeEmail],
   },
   fields: [
     {
@@ -70,6 +103,14 @@ export const Users: CollectionConfig = {
       type: 'join',
       collection: 'carts',
       on: 'customer',
+      // The storefront treats `cart.docs[0]` as the user's active cart (on page
+      // load and after login). Purchased carts must never be picked, otherwise
+      // new items get added to an already-ordered cart and checkout fails with
+      // "This cart has already been ordered."
+      where: {
+        purchasedAt: { exists: false },
+      },
+      defaultSort: '-updatedAt',
       admin: {
         allowCreate: false,
         defaultColumns: ['id', 'createdAt', 'total', 'currency', 'items'],

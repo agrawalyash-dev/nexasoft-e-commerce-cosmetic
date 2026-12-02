@@ -3,6 +3,9 @@
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
+import { deliver, runAfterResponse } from '@/email/send'
+import { newsletterWelcomeEmail } from '@/email/templates'
+
 export type SubscribeResult = { ok: true } | { ok: false; error: string }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -34,9 +37,15 @@ export async function subscribe(formData: FormData): Promise<SubscribeResult> {
         data: { email, source },
         overrideAccess: true,
       })
+      runAfterResponse(payload, `newsletter ${email}`, () =>
+        deliver(payload, email, newsletterWelcomeEmail()),
+      )
     }
     return { ok: true }
   } catch {
-    return { ok: false, error: 'Something went wrong. Please try again in a moment.' }
+    return {
+      ok: false,
+      error: 'Something went wrong. Please try again in a moment.',
+    }
   }
 }

@@ -7,15 +7,17 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/providers/Auth'
-import { Elements } from '@stripe/react-stripe-js'
-import { loadStripe } from '@stripe/stripe-js'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import React, { Suspense, useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 
-import { CheckoutForm } from '@/components/forms/CheckoutForm'
-import { useAddresses, useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
+import {
+  useAddresses,
+  useCart,
+  useEcommerce,
+  usePayments,
+} from '@payloadcms/plugin-ecommerce/client/react'
 import { CheckoutAddresses } from '@/components/checkout/CheckoutAddresses'
+import { useResetStaleCart } from '@/providers/CartGuard'
 import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
 import type { Address, Product, VariantOption } from '@/payload-types'
 import type { DefaultDocumentIDType } from 'payload'
@@ -24,28 +26,26 @@ import { AddressItem } from '@/components/addresses/AddressItem'
 import { FormItem } from '@/components/forms/FormItem'
 import { toast } from 'sonner'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { Check, CreditCard, Lock, ShoppingBag, UserRound } from 'lucide-react'
-
-const apiKey = `${process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}`
-const stripe = loadStripe(apiKey)
+import { Banknote, Check, Lock, ShoppingBag, UserRound } from 'lucide-react'
 
 export const CheckoutPage: React.FC = () => {
   const { user } = useAuth()
-  const router = useRouter()
   const { cart } = useCart()
+  const { resetIfStale } = useResetStaleCart()
+  const { clearSession } = useEcommerce()
   const [error, setError] = useState<null | string>(null)
   /**
    * State to manage the email input for guest checkout.
    */
   const [email, setEmail] = useState('')
   const [emailEditable, setEmailEditable] = useState(true)
-  const [paymentData, setPaymentData] = useState<null | Record<string, unknown>>(null)
-  const { initiatePayment } = usePayments()
+  const { confirmOrder, initiatePayment } = usePayments()
   const { addresses } = useAddresses()
   const [shippingAddress, setShippingAddress] = useState<Partial<Address>>()
   const [billingAddress, setBillingAddress] = useState<Partial<Address>>()
   const [billingAddressSameAsShipping, setBillingAddressSameAsShipping] = useState(true)
-  const [isProcessingPayment, setProcessingPayment] = useState(false)
+  const [isPlacingOrder, setPlacingOrder] = useState(false)
+  const [orderPlaced, setOrderPlaced] = useState(false)
 
   const cartIsEmpty = !cart || !cart.items || !cart.items.length
 
@@ -75,46 +75,90 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [])
 
-  const [isInitiating, setIsInitiating] = useState(false)
-
-  const initiatePaymentIntent = useCallback(
-    async (paymentID: string) => {
-      setIsInitiating(true)
-      try {
-        const paymentData = (await initiatePayment(paymentID, {
-          additionalData: {
-            ...(email ? { customerEmail: email } : {}),
-            billingAddress,
-            shippingAddress: billingAddressSameAsShipping ? billingAddress : shippingAddress,
-          },
-        })) as Record<string, unknown>
-
-        if (paymentData) {
-          setPaymentData(paymentData)
-        }
-      } catch (error) {
-        const errorData = error instanceof Error ? JSON.parse(error.message) : {}
-        let errorMessage = 'An error occurred while initiating payment.'
-
-        if (errorData?.cause?.code === 'OutOfStock') {
-          errorMessage = 'One or more items in your cart are out of stock.'
-        }
-
-        setError(errorMessage)
-        toast.error(errorMessage)
-      } finally {
-        setIsInitiating(false)
-      }
-    },
-    [billingAddress, billingAddressSameAsShipping, shippingAddress],
+  const deliveryAddress = billingAddressSameAsShipping ? billingAddress : shippingAddress
+  const deliveryPhoneMissing = Boolean(
+    deliveryAddress && (deliveryAddress.phone || '').replace(/\D/g, '').length < 10,
   )
 
-  if (!stripe) return null
+  /**
+   * Cash on delivery: record the order intent, then confirm it straight away.
+   * Nothing is charged online; the courier collects the cash.
+   */
+  const placeOrder = useCallback(async () => {
+    if (isPlacingOrder) return
+    setError(null)
+    setPlacingOrder(true)
 
-  if (cartIsEmpty && isProcessingPayment) {
+    const customerEmail = user ? undefined : email.trim().toLowerCase()
+
+    try {
+      const initiated = (await initiatePayment('cod', {
+        additionalData: {
+          ...(customerEmail ? { customerEmail } : {}),
+          billingAddress,
+          shippingAddress: deliveryAddress,
+        },
+      })) as { transactionID?: number | string }
+
+      if (!initiated?.transactionID) throw new Error('Could not start the order.')
+
+      const result = (await confirmOrder('cod', {
+        additionalData: {
+          transactionID: initiated.transactionID,
+          ...(customerEmail ? { customerEmail } : {}),
+        },
+      })) as { orderID?: number | string; accessToken?: string }
+
+      if (!result?.orderID) throw new Error('Could not confirm the order.')
+
+      const queryParams = new URLSearchParams()
+      if (customerEmail) queryParams.set('email', customerEmail)
+      if (result.accessToken) queryParams.set('accessToken', result.accessToken)
+      const queryString = queryParams.toString()
+
+      setOrderPlaced(true)
+      // The cart is now marked purchased on the server and must not be reused.
+      // `clearCart()` would only empty it and keep the same cart ID, so the next
+      // items would land in the already-ordered cart. Drop the whole cart
+      // session and do a full navigation so the provider starts fresh.
+      clearSession()
+      window.location.assign(`/orders/${result.orderID}${queryString ? `?${queryString}` : ''}`)
+    } catch (err) {
+      let errorMessage = 'We could not place your order. Please try again.'
+      try {
+        const data = err instanceof Error ? JSON.parse(err.message) : {}
+        if (data?.cause?.code === 'OutOfStock') {
+          errorMessage = 'One or more items in your bag are out of stock.'
+        }
+      } catch {
+        // message was not JSON
+      }
+      // If the bag belongs to an order that was already placed (or is no longer
+      // readable), start a fresh bag instead of failing on every retry.
+      if (await resetIfStale()) {
+        toast.error('This bag was already ordered. Please add your items again.')
+        return
+      }
+      setError(errorMessage)
+      toast.error(errorMessage)
+      setPlacingOrder(false)
+    }
+  }, [
+    billingAddress,
+    clearSession,
+    confirmOrder,
+    deliveryAddress,
+    email,
+    initiatePayment,
+    isPlacingOrder,
+    resetIfStale,
+    user,
+  ])
+
+  if (cartIsEmpty && (isPlacingOrder || orderPlaced)) {
     return (
       <div className="flex w-full flex-col items-center justify-center py-24">
-        <p className="mb-8 text-center font-display text-2xl">Confirming your payment…</p>
+        <p className="mb-8 text-center font-display text-2xl">Placing your order…</p>
         <LoadingSpinner />
       </div>
     )
@@ -145,7 +189,7 @@ export const CheckoutPage: React.FC = () => {
           <h1 className="font-display text-title text-cocoa">Checkout</h1>
           <p className="mt-2 flex items-center gap-2 text-sm text-taupe">
             <Lock className="size-3.5" strokeWidth={1.75} />
-            Secure checkout
+            Pay cash on delivery
           </p>
         </div>
 
@@ -216,7 +260,7 @@ export const CheckoutPage: React.FC = () => {
             <AddressItem
               actions={
                 <Button
-                  disabled={Boolean(paymentData)}
+                  disabled={isPlacingOrder}
                   onClick={(e) => {
                     e.preventDefault()
                     setBillingAddress(undefined)
@@ -248,7 +292,7 @@ export const CheckoutPage: React.FC = () => {
           <div className="mt-6 flex items-center gap-3 border-t border-line pt-5">
             <Checkbox
               checked={billingAddressSameAsShipping}
-              disabled={Boolean(paymentData || (!user && (!email || Boolean(emailEditable))))}
+              disabled={Boolean(isPlacingOrder || (!user && (!email || Boolean(emailEditable))))}
               id="shippingTheSameAsBilling"
               onCheckedChange={(state) => {
                 setBillingAddressSameAsShipping(state as boolean)
@@ -265,7 +309,7 @@ export const CheckoutPage: React.FC = () => {
                 <AddressItem
                   actions={
                     <Button
-                      disabled={Boolean(paymentData)}
+                      disabled={isPlacingOrder}
                       onClick={(e) => {
                         e.preventDefault()
                         setShippingAddress(undefined)
@@ -298,93 +342,58 @@ export const CheckoutPage: React.FC = () => {
         </Step>
 
         <Step done={false} number={3} title="Payment">
-          {!paymentData && (
-            <div className="flex flex-col gap-4">
-              <p className="text-[0.9375rem] text-taupe">
-                {canGoToPayment
-                  ? 'Your details are ready. Continue to choose how you want to pay.'
-                  : 'Add your contact details and address first.'}
-              </p>
-              <Button
-                className="self-start"
-                disabled={!canGoToPayment}
-                loading={isInitiating}
-                onClick={(e) => {
-                  e.preventDefault()
-                  void initiatePaymentIntent('stripe')
-                }}
-                size="lg"
-              >
-                {isInitiating ? null : <CreditCard className="size-4" strokeWidth={1.75} />}
-                {isInitiating ? 'Preparing payment…' : 'Continue to payment'}
-              </Button>
-            </div>
-          )}
-
-          {!paymentData?.['clientSecret'] && error && (
-            <div>
-              <Message error={error} />
-              <Button
-                onClick={(e) => {
-                  e.preventDefault()
-                  router.refresh()
-                }}
-                variant="outline"
-              >
-                Try again
-              </Button>
-            </div>
-          )}
-
-          <Suspense fallback={<React.Fragment />}>
-            {/* @ts-ignore */}
-            {paymentData && paymentData?.['clientSecret'] && (
-              <div>
-                {error && <Message error={error} />}
-                <Elements
-                  options={{
-                    appearance: {
-                      theme: 'stripe',
-                      variables: {
-                        borderRadius: '6px',
-                        colorPrimary: '#4b1b3f',
-                        colorBackground: '#ffffff',
-                        colorDanger: '#a63d32',
-                        colorText: '#24141f',
-                        colorTextSecondary: '#7a6470',
-                        colorTextPlaceholder: '#a8929d',
-                        colorIcon: '#7a6470',
-                        fontFamily: 'Manrope Variable, Manrope, system-ui, sans-serif',
-                        fontSizeBase: '16px',
-                        fontWeightNormal: '400',
-                        fontWeightBold: '600',
-                        gridColumnSpacing: '16px',
-                        gridRowSpacing: '16px',
-                        spacingUnit: '4px',
-                      },
-                    },
-                    clientSecret: paymentData['clientSecret'] as string,
-                  }}
-                  stripe={stripe}
-                >
-                  <div className="flex flex-col gap-4">
-                    <CheckoutForm
-                      billingAddress={billingAddress}
-                      customerEmail={email}
-                      setProcessingPayment={setProcessingPayment}
-                    />
-                    <Button
-                      className="self-start"
-                      onClick={() => setPaymentData(null)}
-                      variant="ghost"
-                    >
-                      Cancel payment
-                    </Button>
-                  </div>
-                </Elements>
+          <div className="flex flex-col gap-5">
+            <div
+              aria-checked="true"
+              className="flex items-start gap-4 rounded-md border border-cocoa bg-ivory p-5"
+              role="radio"
+            >
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-cocoa">
+                <span className="size-2.5 rounded-full bg-cocoa" />
+              </span>
+              <div className="grow">
+                <p className="flex items-center gap-2 font-medium text-cocoa">
+                  <Banknote className="size-[1.15rem] text-rose-deep" strokeWidth={1.5} />
+                  Cash on delivery
+                </p>
+                <p className="mt-1 text-[0.9375rem] text-taupe">
+                  Pay in cash when your order reaches you. Nothing is charged now.
+                </p>
               </div>
-            )}
-          </Suspense>
+            </div>
+
+            {deliveryPhoneMissing ? (
+              <Message error="Add a phone number to the delivery address so the courier can reach you." />
+            ) : null}
+
+            {error ? <Message error={error} /> : null}
+
+            <p className="text-[0.9375rem] text-taupe">
+              {canGoToPayment
+                ? 'Check your details, then place your order. We will email you a confirmation.'
+                : 'Add your contact details and address first.'}
+            </p>
+
+            <Button
+              className="w-full sm:w-auto sm:self-start"
+              disabled={!canGoToPayment || deliveryPhoneMissing || cartIsEmpty}
+              loading={isPlacingOrder}
+              onClick={(e) => {
+                e.preventDefault()
+                void placeOrder()
+              }}
+              size="lg"
+            >
+              {isPlacingOrder ? null : <Lock className="size-4" strokeWidth={1.75} />}
+              {isPlacingOrder ? (
+                'Placing your order…'
+              ) : (
+                <>
+                  Place order · <Price amount={cart.subtotal || 0} as="span" />
+                </>
+              )}
+            </Button>
+          </div>
         </Step>
       </div>
 
@@ -475,11 +484,11 @@ export const CheckoutPage: React.FC = () => {
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-taupe">Shipping</dt>
-              <dd className="text-taupe">Calculated at payment</dd>
+              <dt className="text-taupe">Payment</dt>
+              <dd className="text-taupe">Cash on delivery</dd>
             </div>
             <div className="mt-2 flex items-baseline justify-between border-t border-line pt-4">
-              <dt className="font-medium">Total</dt>
+              <dt className="font-medium">To pay on delivery</dt>
               <dd>
                 <Price amount={cart.subtotal || 0} className="font-display text-3xl" />
               </dd>

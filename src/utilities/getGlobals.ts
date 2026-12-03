@@ -2,25 +2,30 @@ import type { Config } from 'src/payload-types'
 
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
-import { unstable_cache } from 'next/cache'
+import { cache } from 'react'
 
 type Global = keyof Config['globals']
 
-async function getGlobal<T extends Global>(slug: T, depth = 0) {
+/**
+ * Reads a global (header, footer…) straight from the database.
+ *
+ * This used to be wrapped in Next.js `unstable_cache` with no expiry. On hosts like Vercel
+ * that cache is kept across deployments, so an old menu could stay on the site forever,
+ * even after rebuilding, while the admin showed the new one. Now the data is read fresh;
+ * React `cache` only avoids reading it twice while one page is being rendered.
+ * Pages built ahead of time are refreshed by the `revalidateGlobal` hook when you save.
+ */
+const getGlobal = cache(async <T extends Global>(slug: T, depth = 0) => {
   const payload = await getPayload({ config: configPromise })
 
-  const global = await payload.findGlobal({
+  return payload.findGlobal({
     slug,
     depth,
   })
+})
 
-  return global
-}
-
-/**
- * Returns a unstable_cache function mapped with the cache tag for the slug
- */
-export const getCachedGlobal = <T extends Global>(slug: T, depth = 0) =>
-  unstable_cache(async () => getGlobal<T>(slug, depth), [slug], {
-    tags: [`global_${slug}`],
-  })
+/** Kept with the same shape as before so the Header and Footer need no changes. */
+export const getCachedGlobal =
+  <T extends Global>(slug: T, depth = 0) =>
+  () =>
+    getGlobal(slug, depth) as ReturnType<typeof getGlobal<T>>

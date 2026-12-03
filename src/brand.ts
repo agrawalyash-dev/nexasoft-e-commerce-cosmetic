@@ -2,7 +2,7 @@
  * Everything that names or describes the store lives here.
  * Change the values in this file and the whole storefront updates.
  *
- * Copy is based on the Nupur packaging: natural, herbal, organic,
+ * Copy is based on the Nupur packaging: natural, herbal, toxin free,
  * no parabens, no sulfates, no added chemicals.
  */
 export type PromiseIcon = 'truck' | 'cash' | 'returns' | 'cruelty-free' | 'secure' | 'leaf'
@@ -22,7 +22,7 @@ export type BrandConfig = {
   home: {
     /**
      * Photos used until you upload your own in Admin → Home page.
-     * Free to use under the Unsplash licence (unsplash.com/license).
+     * Replace the files in public/images/ with your own (same file names).
      */
     heroPhoto: { src: string; alt: string }
     storyPhoto: { src: string; alt: string }
@@ -71,7 +71,7 @@ export const brand: BrandConfig = {
   supportHours: 'Monday to Saturday, 10am to 6pm',
   /** Two or three lines about the brand, shown in the footer */
   about:
-    'Natural, herbal and organic skin care, made without parabens, sulfates or added chemicals. For a healthy glow, every day.',
+    'Natural, herbal and toxin-free skin care, made without parabens, sulfates or added chemicals. For a healthy glow, every day.',
   /** Leave a value empty ('') to hide that link */
   social: {
     instagram: 'https://instagram.com/',
@@ -101,7 +101,7 @@ export const brand: BrandConfig = {
     },
     {
       icon: 'leaf',
-      title: 'Natural · Herbal · Organic',
+      title: 'Natural · Herbal · Toxin free',
       text: 'Made with ingredients from nature.',
     },
     {
@@ -112,15 +112,17 @@ export const brand: BrandConfig = {
   ],
   /** Copy for the home page sections */
   home: {
+    // Portrait 4:5, at least 1600 × 2000 px
     heroPhoto: {
-      src: 'https://images.unsplash.com/photo-1728727242233-0924178c1fb1?auto=format&fit=crop&w=2400&q=80',
-      alt: 'Smiling woman in white touching her glowing skin',
+      src: '/images/hero.png',
+      alt: 'Nupur Healthy Glow Cream and Body Butter among leaves and jasmine',
     },
+    // Landscape 4:3, at least 1600 × 1200 px
     storyPhoto: {
-      src: 'https://images.unsplash.com/photo-1598528738936-c50861cc75a9?auto=format&fit=crop&w=1600&q=80',
-      alt: 'Skincare and makeup arranged on a clear tray',
+      src: '/images/story.png',
+      alt: 'Nupur skin care with fresh herbs and flowers',
     },
-    heroEyebrow: 'Natural · Herbal · Organic',
+    heroEyebrow: 'Natural · Herbal · Toxin free',
     heroSecondaryLink: { label: 'Our story', href: '/#our-story' },
     heroTitle: 'Your *healthy glow*, naturally.',
     heroText:
@@ -131,7 +133,7 @@ export const brand: BrandConfig = {
     storyEyebrow: 'Our philosophy',
     storyTitle: 'Beauty rooted in *nature*.',
     storyText:
-      'We believe skin care should be gentle, honest and close to nature. That is why every Nupur product is natural, herbal and organic, and made without parabens, sulfates or added chemicals. Nothing your skin does not need.',
+      'We believe skin care should be gentle, honest and close to nature. That is why every Nupur product is natural, herbal and toxin free, made without parabens, sulfates or added chemicals. Nothing your skin does not need.',
     storyLink: { label: 'Shop the range', href: '/shop' },
     reviewsEyebrow: 'Loved by our customers',
     reviewsTitle: 'In their words',
@@ -145,7 +147,7 @@ export const brand: BrandConfig = {
     ingredients: [
       { name: 'Natural', note: 'Made with ingredients that come from nature.' },
       { name: 'Herbal', note: 'Blended with herbal extracts, the traditional way.' },
-      { name: 'Organic', note: 'Organic ingredients, grown without harsh chemicals.' },
+      { name: 'Toxin free', note: 'No toxins or harsh chemicals, only what your skin needs.' },
       { name: 'No parabens', note: 'No paraben preservatives in any formula.' },
       { name: 'No sulfates', note: 'No harsh sulfate cleansing agents.' },
       { name: 'No added chemicals', note: 'Nothing artificial added for the sake of it.' },

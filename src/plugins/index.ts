@@ -20,7 +20,8 @@ import { ecommercePlugin } from '@payloadcms/plugin-ecommerce'
 import { cashOnDeliveryAdapter } from '@/payments/cashOnDelivery'
 import { hasStatusEmail, queueOrderStatusEmail } from '@/email/send'
 
-import { Page, Product } from '@/payload-types'
+import { brand } from '@/brand'
+import { Page, Post, Product } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
 import { ProductsCollection } from '@/collections/Products'
 import { adminOrPublishedStatus } from '@/access/adminOrPublishedStatus'
@@ -34,14 +35,16 @@ import { currenciesConfig } from '@/lib/currency'
 import { cloudStoragePlugin } from '@payloadcms/plugin-cloud-storage'
 import { cloudinaryAdapter } from '@/storage/cloudinaryAdapter'
 
-const generateTitle: GenerateTitle<Product | Page> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Payload Ecommerce Template` : 'Payload Ecommerce Template'
+const generateTitle: GenerateTitle<Product | Page | Post> = ({ doc }) => {
+  return doc?.title ? `${doc.title} | ${brand.name}` : `${brand.name} | ${brand.tagline}`
 }
 
-const generateURL: GenerateURL<Product | Page> = ({ doc }) => {
+const generateURL: GenerateURL<Product | Page | Post> = ({ collectionSlug, doc }) => {
   const url = getServerSideURL()
-
-  return doc?.slug ? `${url}/${doc.slug}` : url
+  if (!doc?.slug) return url
+  if (collectionSlug === 'posts') return `${url}/blog/${doc.slug}`
+  if (collectionSlug === 'products') return `${url}/products/${doc.slug}`
+  return `${url}/${doc.slug}`
 }
 
 const allowGuestCarts = true

@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      {
+        pathname: '/images/**',
+      },
     ],
     qualities: [90, 100],
     remotePatterns: [
@@ -32,8 +35,6 @@ const nextConfig: NextConfig = {
         }
       }),
       { protocol: 'https', hostname: 'res.cloudinary.com' },
-      // Default home page photos until you upload your own (src/brand.ts)
-      { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
   },
   reactStrictMode: true,

@@ -28,6 +28,8 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 
+import { DEFAULT_NAV } from './defaultNav'
+
 interface Props {
   menu: Header['navItems']
 }
@@ -79,7 +81,20 @@ export function MobileMenu({ menu }: Props) {
               </li>
             ))}
           </ul>
-        ) : null}
+        ) : (
+          <ul className="flex flex-col border-b border-line pb-6">
+            {DEFAULT_NAV.map((item) => (
+              <li key={item.href}>
+                <Link
+                  className="block py-2 font-display text-[2rem] leading-tight text-cocoa"
+                  href={item.href}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <ul className="flex flex-col border-b border-line py-4">
           <li>

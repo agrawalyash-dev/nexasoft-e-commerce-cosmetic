@@ -15,6 +15,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import React, { Suspense, useEffect, useState } from 'react'
 
+import { DEFAULT_NAV } from './defaultNav'
 import { HeaderSearch } from './HeaderSearch'
 import { MobileMenu } from './MobileMenu'
 
@@ -27,14 +28,6 @@ const iconButton =
 
 const navClass =
   'navLink text-[0.75rem] font-semibold uppercase tracking-[0.16em] text-cocoa/80 transition-colors hover:text-cocoa [&.active]:text-cocoa'
-
-/** Used until nav links are added in Admin → Header */
-const DEFAULT_NAV = [
-  { href: '/shop', label: 'Shop' },
-  { href: '/categories', label: 'Categories' },
-  { href: '/shop?sort=-createdAt', label: 'New in' },
-  { href: '/contact', label: 'Contact' },
-]
 
 function NavLinks({ menu }: { menu: NonNullable<Header['navItems']> }) {
   const pathname = usePathname()

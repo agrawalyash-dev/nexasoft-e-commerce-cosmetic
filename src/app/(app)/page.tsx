@@ -2,10 +2,12 @@ import type { Metadata } from 'next'
 
 import { brand } from '@/brand'
 import { stripEmphasis } from '@/components/Emphasis'
+import { getPosts } from '@/components/blog/data'
 import { CategoryGrid } from '@/components/home/CategoryGrid'
 import { getHomeData } from '@/components/home/data'
 import { Ingredients, Routine } from '@/components/home/Editorial'
 import { Hero } from '@/components/home/Hero'
+import { Journal } from '@/components/home/Journal'
 import { ProductRow } from '@/components/home/ProductRow'
 import { Story } from '@/components/home/Story'
 import { Testimonials } from '@/components/home/Testimonials'
@@ -21,7 +23,8 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
-  const { categories, favourites, newest, ratings, testimonials, homepage } = await getHomeData()
+  const [{ categories, favourites, newest, ratings, testimonials, homepage }, posts] =
+    await Promise.all([getHomeData(), getPosts({ limit: 3 })])
 
   const spotlight = favourites.find((product) => (product.gallery?.length ?? 0) > 0)
   const shown = favourites.slice(0, 8)
@@ -75,6 +78,7 @@ export default async function HomePage() {
       <Routine />
       <Testimonials items={testimonials} />
       <Ingredients />
+      <Journal posts={posts?.docs ?? []} />
     </>
   )
 }

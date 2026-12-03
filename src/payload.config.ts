@@ -18,6 +18,7 @@ import { fileURLToPath } from 'url'
 import { Categories } from '@/collections/Categories'
 import { Media } from '@/collections/Media'
 import { Pages } from '@/collections/Pages'
+import { Posts } from '@/collections/Posts'
 import { Reviews } from '@/collections/Reviews'
 import { Users } from '@/collections/Users'
 import { Footer } from '@/globals/Footer'
@@ -25,6 +26,7 @@ import { Header } from '@/globals/Header'
 import { Homepage } from '@/globals/Homepage'
 import { Subscribers } from '@/collections/Subscribers'
 import { plugins } from './plugins'
+import { brand } from './brand'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -50,10 +52,24 @@ export default buildConfig({
     components: {
       beforeLogin: ['@/components/BeforeLogin#BeforeLogin'],
       beforeDashboard: ['@/components/BeforeDashboard#BeforeDashboard'],
+      graphics: {
+        Icon: '@/components/AdminBrand#AdminIcon',
+        Logo: '@/components/AdminBrand#AdminLogo',
+      },
+    },
+    meta: {
+      titleSuffix: ` | ${brand.name} admin`,
+      icons: [{ rel: 'icon', type: 'image/svg+xml', url: '/favicon.svg' }],
+      openGraph: {
+        siteName: brand.name,
+        title: `${brand.name} admin`,
+        description: `Manage the ${brand.name} store`,
+        images: [{ url: '/og-image.jpg', width: 1200, height: 630 }],
+      },
     },
     user: Users.slug,
   },
-  collections: [Users, Pages, Categories, Media, Reviews, Subscribers],
+  collections: [Users, Pages, Posts, Categories, Media, Reviews, Subscribers],
   cors: allowedOrigins,
   csrf: allowedOrigins,
   db: postgresAdapter({

@@ -1,15 +1,19 @@
 import type { Metadata } from 'next'
 
+import { brand } from '@/brand'
+
 const defaultOpenGraph: Metadata['openGraph'] = {
   type: 'website',
-  description: 'An open-source website built with Payload and Next.js.',
+  description: brand.tagline,
   images: [
     {
-      url: 'https://payloadcms.com/images/og-image.jpg',
+      url: '/og-image.jpg',
+      width: 1200,
+      height: 630,
     },
   ],
-  siteName: 'Payload Website Template',
-  title: 'Payload Website Template',
+  siteName: brand.name,
+  title: `${brand.name} | ${brand.tagline}`,
 }
 
 export const mergeOpenGraph = (og?: Partial<Metadata['openGraph']>): Metadata['openGraph'] => {

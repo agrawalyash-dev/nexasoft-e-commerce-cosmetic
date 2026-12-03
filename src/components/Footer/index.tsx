@@ -18,6 +18,14 @@ const socialLinks = [
   { href: brand.social.facebook, label: 'Facebook', Icon: Facebook },
 ].filter((item) => Boolean(item.href))
 
+/** Used until links are added in Admin → Footer */
+const DEFAULT_CARE_LINKS = [
+  { href: '/orders', label: 'My orders' },
+  { href: '/find-order', label: 'Track an order' },
+  { href: '/account', label: 'My account' },
+  { href: '/contact', label: 'Contact us' },
+]
+
 const linkClass = 'text-ivory/65 transition-colors hover:text-ivory'
 const headingClass = 'mb-5 font-display text-[1.5rem] leading-none text-ivory'
 
@@ -96,6 +104,11 @@ export async function Footer() {
                 </li>
               ))}
               <li>
+                <Link className={linkClass} href="/blog">
+                  Blog
+                </Link>
+              </li>
+              <li>
                 <Link className={linkClass} href="/wishlist">
                   Wishlist
                 </Link>
@@ -106,38 +119,19 @@ export async function Footer() {
           <nav aria-label="Customer care" className="md:col-span-3">
             <h2 className={headingClass}>Customer care</h2>
             <ul className="flex flex-col gap-3 text-[0.9375rem]">
-              <li>
-                <Link className={linkClass} href="/orders">
-                  My orders
-                </Link>
-              </li>
-              <li>
-                <Link className={linkClass} href="/find-order">
-                  Track an order
-                </Link>
-              </li>
-              <li>
-                <Link className={linkClass} href="/account">
-                  My account
-                </Link>
-              </li>
-              <li>
-                <Link className={linkClass} href="/contact">
-                  Contact us
-                </Link>
-              </li>
-              {menu
-                .filter(
-                  (item) =>
-                    !['/find-order', '/contact', '/account', '/orders'].includes(
-                      item.link.url || '',
-                    ),
-                )
-                .map((item) => (
-                  <li key={item.id}>
-                    <CMSLink {...item.link} className={linkClass} />
-                  </li>
-                ))}
+              {menu.length
+                ? menu.map((item) => (
+                    <li key={item.id}>
+                      <CMSLink {...item.link} className={linkClass} />
+                    </li>
+                  ))
+                : DEFAULT_CARE_LINKS.map((item) => (
+                    <li key={item.href}>
+                      <Link className={linkClass} href={item.href}>
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
             </ul>
           </nav>
 

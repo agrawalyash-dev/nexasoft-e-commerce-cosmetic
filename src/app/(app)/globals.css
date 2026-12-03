@@ -276,6 +276,34 @@
     animation: marquee-x 40s linear infinite;
   }
 
+  /* Home page hero: floating chips and turning seal */
+  @keyframes hero-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes hero-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .hero-float {
+    animation: hero-float 6s ease-in-out infinite;
+  }
+  .hero-spin {
+    animation: hero-spin 28s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-float,
+    .hero-spin {
+      animation: none;
+    }
+  }
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }

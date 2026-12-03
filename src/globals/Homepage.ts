@@ -42,7 +42,7 @@ export const Homepage: GlobalConfig = {
               relationTo: 'media',
               admin: {
                 description:
-                  'Large photo at the top of the home page. Landscape, at least 2000px wide. Keep the subject on the right so the headline stays readable.',
+                  'Portrait 4:5 photo, at least 1600 × 2000 px. Shown inside an arch shape, so keep the products in the centre. Leave empty to use public/images/hero.png.',
               },
             },
             {

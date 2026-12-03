@@ -22,8 +22,8 @@
  */
 import config from '@payload-config'
 import path from 'path'
-import { fileURLToPath } from 'url'
 import { getPayload } from 'payload'
+import { fileURLToPath } from 'url'
 
 // ======================================================================
 // EDIT THESE: names, prices and copy for your two products.
@@ -39,9 +39,9 @@ const PRODUCTS = [
     badge: 'bestseller' as const,
     inventory: 100,
     description:
-      'A rich, creamy blend of natural, herbal and organic ingredients that leaves skin soft, nourished and glowing.',
+      'A rich, creamy blend of natural, herbal and toxin-free ingredients that leaves skin soft, nourished and glowing.',
     details: [
-      'Natural, herbal and organic',
+      'Natural, herbal and toxin free',
       'No parabens, no sulfates, no added chemicals',
       'For a soft, healthy glow',
     ],
@@ -49,28 +49,28 @@ const PRODUCTS = [
     images: [
       { file: 'nupur-glow-cream.jpg', alt: 'Nupur Healthy Glow Cream jar' },
       { file: 'nupur-label.jpg', alt: 'Nupur Healthy Glow label' },
-      { file: 'nupur-duo.jpg', alt: 'Nupur Healthy Glow Cream and Lotion' },
+      { file: 'nupur-duo.jpg', alt: 'Nupur Healthy Glow Cream and Body Butter' },
     ],
   },
   {
-    slug: 'healthy-glow-lotion',
-    title: 'Healthy Glow Lotion',
+    slug: 'healthy-glow-Body Butter',
+    title: 'Healthy Glow Body Butter',
     size: '200 ml',
     price: 49900,
     mrp: 64900,
     badge: 'new' as const,
     inventory: 100,
     description:
-      'A smooth, everyday lotion in an easy pump bottle, made with natural, herbal and organic ingredients for a healthy glow.',
+      'A smooth, everyday Body Butter in an easy pump bottle, made with natural, herbal and toxin-free ingredients for a healthy glow.',
     details: [
-      'Natural, herbal and organic',
+      'Natural, herbal and toxin free',
       'No parabens, no sulfates, no added chemicals',
       'Handy pump bottle for everyday use',
     ],
     howToUse: 'Pump a little onto your palm and smooth over clean skin. Use daily.',
     images: [
-      { file: 'nupur-glow-lotion.jpg', alt: 'Nupur Healthy Glow Lotion pump bottle' },
-      { file: 'nupur-duo.jpg', alt: 'Nupur Healthy Glow Cream and Lotion' },
+      { file: 'nupur-glow-Body Butter.jpg', alt: 'Nupur Healthy Glow Body Butter pump bottle' },
+      { file: 'nupur-duo.jpg', alt: 'Nupur Healthy Glow Cream and Body Butter' },
       { file: 'nupur-label.jpg', alt: 'Nupur Healthy Glow label' },
     ],
   },
@@ -79,14 +79,10 @@ const PRODUCTS = [
 const CATEGORY = {
   title: 'Skincare',
   slug: 'skincare',
-  description: 'Natural, herbal and organic skin care.',
+  description: 'Natural, herbal and toxin-free skin care.',
   image: { file: 'nupur-duo.jpg', alt: 'Nupur Healthy Glow range' },
 }
 
-const HOME = {
-  hero: { file: 'nupur-duo.jpg', alt: 'Nupur Healthy Glow Cream and Lotion' },
-  story: { file: 'nupur-label.jpg', alt: 'Nupur natural skin care label' },
-}
 // ======================================================================
 
 const CONFIRM = process.argv.includes('--confirm')
@@ -348,12 +344,12 @@ for (const item of PRODUCTS) {
   }
 }
 
-// ---------- Home page and header ----------
 await payload.updateGlobal({
   slug: 'homepage',
   data: {
-    heroImage: await upload(HOME.hero.file, HOME.hero.alt),
-    storyImage: await upload(HOME.story.file, HOME.story.alt),
+    // No photos here: the home page uses public/images/ until you upload your own in Admin → Home page
+    heroImage: null,
+    storyImage: null,
   } as never,
   overrideAccess: true,
 })
@@ -366,6 +362,7 @@ await payload.updateGlobal({
       link('Shop', '/shop'),
       ...PRODUCTS.map((p) => link(p.title.replace(/^Healthy Glow /, ''), `/products/${p.slug}`)),
       link('Our story', '/#our-story'),
+      link('Blog', '/blog'),
       link('Contact', '/contact'),
     ],
   } as never,

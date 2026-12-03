@@ -16,8 +16,11 @@ export const metadata: Metadata = {
 }
 
 /**
- * Shows the "Contact Form" you manage in Admin → Forms.
+ * Shows the contact form you manage in Admin → Forms.
  * Fields, button text, success message and emails all come from the admin panel.
+ *
+ * If several forms have "contact" in their title (for example an old demo "Contact Form"
+ * and your own), the one you saved most recently is used.
  */
 async function getContactForm() {
   try {
@@ -26,12 +29,18 @@ async function getContactForm() {
       collection: 'forms',
       depth: 0,
       limit: 1,
+      sort: '-updatedAt',
       where: { title: { like: 'contact' } },
     })
     if (byTitle.docs[0]) return byTitle.docs[0]
 
-    const first = await payload.find({ collection: 'forms', depth: 0, limit: 1, sort: 'createdAt' })
-    return first.docs[0] || null
+    const latest = await payload.find({
+      collection: 'forms',
+      depth: 0,
+      limit: 1,
+      sort: '-updatedAt',
+    })
+    return latest.docs[0] || null
   } catch {
     return null
   }
